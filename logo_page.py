@@ -23,7 +23,7 @@ KINDS = [("lg", "🏷 Logo"), ("lt", "📺 Lower third"), ("wm", "💧 Watermark
 
 def _videos_in(folder):
     return sorted(os.path.join(folder, f) for f in os.listdir(folder)
-                  if f.lower().endswith(VIDEO_EXT) and os.path.isfile(os.path.join(folder, f)))
+                  if f.lower().endswith(VIDEO_EXT) and not f.startswith("._") and os.path.isfile(os.path.join(folder, f)))
 
 
 def _unique_dir(path):
@@ -313,7 +313,7 @@ class LogoPage(QWidget):
                         d = os.path.join(p, sub)
                         if os.path.isdir(d) and _videos_in(d):
                             groups.setdefault(d, []).extend(_videos_in(d))
-            elif p.lower().endswith(VIDEO_EXT) and os.path.isfile(p):
+            elif p.lower().endswith(VIDEO_EXT) and not os.path.basename(p).startswith("._") and os.path.isfile(p):
                 groups.setdefault(os.path.dirname(p), []).append(p)
         known = {c.path for c in self.cards}
         for folder, videos in groups.items():

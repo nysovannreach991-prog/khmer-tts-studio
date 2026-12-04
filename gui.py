@@ -2147,7 +2147,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _scan_folder(folder):
-        files = [f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f))]
+        files = [f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)) and not f.startswith("._")]
         videos = sorted((os.path.join(folder, f) for f in files if os.path.splitext(f)[1].lower() in VIDEO_EXT),
                         key=lambda p: natural_key(os.path.basename(p)))
         srts = sorted((os.path.join(folder, f) for f in files if f.lower().endswith(".srt")),
@@ -3166,9 +3166,9 @@ class MainWindow(QMainWindow):
     def _pair_srt_videos(paths):
         """ផ្គូផ្គង .srt ↔ វីដេអូ តាមឈ្មោះ: EP01.srt ↔ EP01.mp4, EP01_km.srt ↔ EP01.mp4 (EP1 មិនចាប់ EP10)
         → [(srt|None, video|None)] — srt គ្មានវីដេអូ = បង្កើតតែសំឡេង"""
-        srts = sorted({os.path.normpath(p) for p in paths if p.lower().endswith(".srt")},
+        srts = sorted({os.path.normpath(p) for p in paths if p.lower().endswith(".srt") and not os.path.basename(p).startswith("._")},
                       key=lambda p: natural_key(os.path.basename(p)))
-        videos = sorted({os.path.normpath(p) for p in paths if os.path.splitext(p)[1].lower() in VIDEO_EXT},
+        videos = sorted({os.path.normpath(p) for p in paths if os.path.splitext(p)[1].lower() in VIDEO_EXT and not os.path.basename(p).startswith("._")},
                         key=lambda p: natural_key(os.path.basename(p)))
         key = lambda p: os.path.splitext(os.path.basename(p))[0].strip().lower()  # noqa: E731
         free, pairs = list(videos), []
