@@ -40,6 +40,12 @@ def ask(prompt, default=""):
     return value or default
 
 
+def updater_router_on():
+    """Gemini Router ត្រូវបានដកចេញ (app.ROUTER_ENABLED = False) → មិនផ្ញើ gemini_router/ ទៅអតិថិជន"""
+    with open(os.path.join(APP_DIR, "app.py"), encoding="utf-8") as f:
+        return "ROUTER_ENABLED = True" in f.read()
+
+
 def collect_files():
     files = {}
     for root, dirs, names in os.walk(APP_DIR):
@@ -49,7 +55,7 @@ def collect_files():
             rel = os.path.relpath(path, APP_DIR).replace(os.sep, "/")
             if name in EXCLUDE_FILES or os.path.splitext(name)[1].lower() not in INCLUDE_EXT:
                 continue
-            if rel.startswith(ROUTER_DIR + "/") and rel[len(ROUTER_DIR) + 1:] not in ROUTER_FILES:
+            if rel.startswith(ROUTER_DIR + "/") and (not updater_router_on() or rel[len(ROUTER_DIR) + 1:] not in ROUTER_FILES):
                 continue  # profiles / settings.json / telemetry / _launch_*.bat = ទិន្នន័យរបស់កុំព្យូទ័រនេះ
             files[rel] = updater.sha256_file(path)
     return dict(sorted(files.items()))

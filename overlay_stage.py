@@ -12,7 +12,7 @@ import tempfile
 import threading
 
 from PyQt5.QtCore import QPointF, QRectF, QSizeF, Qt, QUrl, pyqtSignal
-from PyQt5.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixmap
+from PyQt5.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPen, QPixmap, QTransform
 from PyQt5.QtMultimedia import QMediaContent, QMediaPlayer
 from PyQt5.QtMultimediaWidgets import QGraphicsVideoItem
 from PyQt5.QtWidgets import (
@@ -158,6 +158,9 @@ class OverlayStage(QWidget):
         self.back.setZValue(0)
         self.vitem = QGraphicsVideoItem()
         self.vitem.setZValue(1)
+        self.vitem.setParentItem(self.back)  # Scale > 100% → កាត់ត្រឹមស៊ុម ដូចវីដេអូលទ្ធផល
+        self.back.setFlag(QGraphicsItem.ItemClipsChildrenToShape, True)
+        self.xf = (1.0, False, 1.0, 1.0)  # speed, flip, sx, sy
         self.vitem.setAspectRatioMode(Qt.KeepAspectRatio)
         self.scene.addItem(self.vitem)
         self.player = QMediaPlayer(self, QMediaPlayer.VideoSurface)
@@ -264,7 +267,26 @@ class OverlayStage(QWidget):
         g.setColorAt(1, QColor("#5b2a55"))
         self.back.setBrush(QBrush(g))
         self.vitem.setSize(QSizeF(self.W, self.H))
+        self._apply_xform()
         self.view.fitInView(self.scene.sceneRect(), Qt.KeepAspectRatio)
+
+    def set_xform(self, speed=1.0, flip=False, sx=1.0, sy=1.0):
+        """Speed / Flip / Scale របស់ទំព័រ Logo & Ads → បង្ហាញភ្លាមលើវីដេអូ Preview"""
+        self.xf = (float(speed), bool(flip), float(sx), float(sy))
+        self._apply_xform()
+
+    def _apply_xform(self):
+        speed, flip, sx, sy = self.xf
+        t = QTransform()
+        t.translate(self.W / 2, self.H / 2)
+        t.scale(-sx if flip else sx, sy)
+        t.translate(-self.W / 2, -self.H / 2)
+        self.vitem.setTransform(t)
+        black = abs(sx - 1) > 0.001 or abs(sy - 1) > 0.001  # គែមដែលនៅសល់ = ខ្មៅ ដូចលទ្ធផល
+        if black and self.video:
+            self.back.setBrush(QBrush(QColor("#000000")))
+        if abs(self.player.playbackRate() - speed) > 0.001:
+            self.player.setPlaybackRate(speed)
 
     # ---------- វីដេអូ ----------
     def set_source(self, video, canvas):

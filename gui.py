@@ -654,6 +654,7 @@ class MainWindow(QMainWindow):
         self.key_switched.connect(lambda msg: (self._log(msg), self._key_info_refresh()))
         backend.key_switch_hook = self.key_switched.emit
         lay.addWidget(key_box)
+        key_box.hide()  # key នៅក្នុង window "🔑 API Key (Admin)" ដាច់ដោយឡែក
 
         self.strip_parens = QCheckBox("លុបអត្ថបទក្នុង ( ) — ឈ្មោះតួអង្គ")
         self.strip_parens.setChecked(True)
@@ -2179,7 +2180,7 @@ class MainWindow(QMainWindow):
 
     @staticmethod
     def _scan_folder(folder):
-        files = [f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f))]
+        files = [f for f in os.listdir(folder) if os.path.isfile(os.path.join(folder, f)) and not f.startswith("._")]
         videos = sorted((os.path.join(folder, f) for f in files if os.path.splitext(f)[1].lower() in VIDEO_EXT),
                         key=lambda p: natural_key(os.path.basename(p)))
         srts = sorted((os.path.join(folder, f) for f in files if f.lower().endswith(".srt")),
@@ -2648,7 +2649,7 @@ class MainWindow(QMainWindow):
         p = {"engine": self.engine(), "strip_parens": self.strip_parens.isChecked(),
              "auto_gender": self.auto_gender.isChecked(),
              "voice_female": self.voice_female.currentData(), "voice_male": self.voice_male.currentData(),
-             "api_key": self.api_key.text().strip()}
+             "api_key": "" if self._client_mode() else self.api_key.text().strip()}
         if p["engine"] == "edge":
             p.update(voice=self.edge_voice.currentData() or "km-KH-SreymomNeural",
                      rate=self.rate[1].value(), pitch=self.pitch[1].value(), volume=self.volume[1].value())
@@ -2659,6 +2660,8 @@ class MainWindow(QMainWindow):
 
     def gemini_key(self):
         """Gemini (AIza...) ឬ Bayon Gateway (bayon_sk_...) — key ច្រើនបំបែកដោយ "," (app.gemini_post ប្តូរពេលមានបញ្ហា)"""
+        if self._client_mode():  # អតិថិជន: គ្មាន key ផ្ទាល់ខ្លួន — License → Relay (key របស់ Admin)
+            return licensing.saved_key()
         own = backend.join_keys(self.api_key.text()) or os.environ.get("GEMINI_API_KEY", "")
         if not own and backend.ROUTER_DIRECT:  # Router ក្នុងកម្មវិធី — មិនត្រូវការ key → key និម្មិត
             return backend.DIRECT_KEY
@@ -2680,6 +2683,55 @@ class MainWindow(QMainWindow):
             text += f" · ⚠ មានបញ្ហា {len(status) - ok} (រំលងសិន)"
         self.key_info.setText(text)
         self.key_info.setVisible(True)
+
+    @staticmethod
+    def _client_mode():
+        """កុំព្យូទ័រអតិថិជន (មាន License · មិនមែនម្ចាស់) ហើយមាន Relay → Admin ជាអ្នកផ្តល់ key"""
+        return bool(backend.RELAY_URL) and licensing.enabled() and not licensing.is_owner()
+
+    def _api_key_window(self):
+        """🔑 window ដាច់ដោយឡែកសម្រាប់ Admin: key បកប្រែ (មួយបន្ទាត់មួយ) + Server ផ្ទាល់ខ្លួន"""
+        if self._client_mode():
+            return
+        sp = self.simple_page
+        dlg = QDialog(self)
+        dlg.setWindowTitle("🔑 API Key (Admin)")
+        dlg.resize(620, 420)
+        v = QVBoxLayout(dlg)
+        v.addWidget(QLabel("key សម្រាប់បកប្រែ — មួយបន្ទាត់មួយ key (ប្រើ key ទី 1 មុន · មានបញ្ហា → key បន្ទាប់)"))
+        edit = QPlainTextEdit("\n".join(backend.parse_keys(self.api_key.text())))
+        edit.setPlaceholderText("sk-... (OpenAI)\nAIza... (Gemini)\nbayon_sk_... (Bayon)")
+        v.addWidget(edit, 1)
+        info = QLabel()
+        info.setWordWrap(True)
+        v.addWidget(info)
+        v.addWidget(QLabel("Server ផ្ទាល់ខ្លួន (Base URL · ទុកទទេ = OpenAI / Bayon / Google)"))
+        url = QLineEdit(sp.base_url.text())
+        url.setPlaceholderText("http://100.x.x.x:5560/v1")
+        v.addWidget(url)
+        note = QLabel("ℹ key នេះប្រើតែលើកុំព្យូទ័រនេះ។ អតិថិជនបកប្រែតាម Relay — key របស់អតិថិជនដាក់ក្នុង Cloudflare (API_KEYS)។")
+        note.setObjectName("hint")
+        note.setWordWrap(True)
+        v.addWidget(note)
+
+        def kind(k):
+            return "Bayon" if k.startswith("bayon_sk_") else "Gemini" if k.startswith("AIza") else "OpenAI" if k.startswith("sk-") else "Server"
+
+        def refresh():
+            rows = backend.key_status(edit.toPlainText())
+            info.setText("\n".join(f"{n}. {backend.key_label(k)} — " + (f"⚠ {bad[:70]}" if bad else kind(k))
+                                   for n, (k, bad) in enumerate(rows, 1)) or "គ្មាន key")
+        edit.textChanged.connect(refresh)
+        refresh()
+        buttons = QDialogButtonBox(QDialogButtonBox.Save | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(dlg.accept)
+        buttons.rejected.connect(dlg.reject)
+        v.addWidget(buttons)
+        if dlg.exec_() == QDialog.Accepted:
+            sp.base_url.setText(url.text().strip())
+            sp.key.setText(backend.join_keys(edit.toPlainText()))  # → self.api_key + ស្ថានភាព (តាម signal)
+            self.settings.setValue("api_key", self.api_key.text())
+            self._simple_key_state()
 
     def _edit_keys(self):
         """ប្រអប់ key ច្រើន — មួយបន្ទាត់មួយ key (key ទី 1 ប្រើមុន ហើយបន្ទាប់ជាបម្រុង)"""
@@ -3202,9 +3254,9 @@ class MainWindow(QMainWindow):
     def _pair_srt_videos(paths):
         """ផ្គូផ្គង .srt ↔ វីដេអូ តាមឈ្មោះ: EP01.srt ↔ EP01.mp4, EP01_km.srt ↔ EP01.mp4 (EP1 មិនចាប់ EP10)
         → [(srt|None, video|None)] — srt គ្មានវីដេអូ = បង្កើតតែសំឡេង"""
-        srts = sorted({os.path.normpath(p) for p in paths if p.lower().endswith(".srt")},
+        srts = sorted({os.path.normpath(p) for p in paths if p.lower().endswith(".srt") and not os.path.basename(p).startswith("._")},
                       key=lambda p: natural_key(os.path.basename(p)))
-        videos = sorted({os.path.normpath(p) for p in paths if os.path.splitext(p)[1].lower() in VIDEO_EXT},
+        videos = sorted({os.path.normpath(p) for p in paths if os.path.splitext(p)[1].lower() in VIDEO_EXT and not os.path.basename(p).startswith("._")},
                         key=lambda p: natural_key(os.path.basename(p)))
         key = lambda p: os.path.splitext(os.path.basename(p))[0].strip().lower()  # noqa: E731
         free, pairs = list(videos), []
@@ -3917,9 +3969,10 @@ class MainWindow(QMainWindow):
         tree.clear()
         entries = []
         kinds = {".mp4": "វីដេអូ", ".mkv": "វីដេអូ", ".mov": "វីដេអូ", ".mp3": "សំឡេង", ".wav": "សំឡេង", ".srt": "SRT"}
-        for e in os.scandir(OUTPUT_DIR):
-            if e.name.startswith("."):
-                continue
+        top = [e for e in os.scandir(OUTPUT_DIR) if not e.name.startswith(".")]
+        for day in [e for e in top if e.is_dir() and re.fullmatch(r"\d{4}-\d{2}-\d{2}", e.name)]:
+            top += [e for e in os.scandir(day.path) if e.is_dir()]  # Auto: Output/<ថ្ងៃ>/<រឿង>/ → បង្ហាញរឿងនីមួយៗ
+        for e in top:
             if e.is_dir():
                 files = [f for f in os.scandir(e.path) if f.is_file() and f.name.lower().endswith(".mp4")]
                 if files:
@@ -3997,6 +4050,11 @@ class MainWindow(QMainWindow):
 
     def _load_settings(self):
         s = self.settings
+        # key ដែលដាក់ពីខាងក្រៅពេលកម្មវិធីកំពុងបើក (កម្មវិធីចាស់សរសេរ api_key ជាន់ពេលបិទ) → យកមកប្រើពេលបើកលើកក្រោយ
+        pending = str(s.value("api_key_pending", "") or "").strip()
+        if pending:
+            s.setValue("api_key", pending)
+            s.remove("api_key_pending")
         self.api_key.setText(", ".join(backend.parse_keys(s.value("api_key", ""))))  # លុបស្លាក "API Key:" ដែល paste ជាប់
         (self.rb_gemini if s.value("engine") == "gemini" else self.rb_edge).setChecked(True)
         for name, slider in (("rate", self.rate), ("pitch", self.pitch), ("volume", self.volume)):
@@ -4446,13 +4504,13 @@ class MainWindow(QMainWindow):
         sp.btn_gd_test.clicked.connect(self._gd_test)
         sp.btn_check.clicked.connect(self._health_check)
         # Server OpenAI-compatible ផ្ទាល់ខ្លួន (Base URL) — QSettings តែប៉ុណ្ណោះ
-        backend.OPENAI_BASE_URL = s.value("openai_base_url", "")
+        backend.OPENAI_BASE_URL = "" if self._client_mode() else s.value("openai_base_url", "")
         sp.base_url.setText(backend.OPENAI_BASE_URL)
         # ⚡ Gemini Router ក្នុងកម្មវិធី (Direct) — ត្រូវដឹងមុន _sync_model_combos (_custom_url ពឹងលើវា)
         # Router ភ្ជាប់មកជាមួយកម្មវិធី → បើកស្រាប់ តែពេលអ្នកប្រើមិនទាន់មាន key / Server (អ្នកប្រើចាស់ដែលមាន key នៅដដែល)
         fresh = (gemini_direct.is_valid(gemini_direct.BUNDLED) and not str(s.value("api_key", "") or "").strip()
                  and not str(s.value("openai_base_url", "") or "").strip())
-        backend.ROUTER_DIRECT = s.value("router_direct", "true" if fresh else "false") in (True, "true")
+        backend.ROUTER_DIRECT = backend.ROUTER_ENABLED and s.value("router_direct", "true" if fresh else "false") in (True, "true")
         backend.ROUTER_DIR = s.value("router_dir", "")
         # ឥឡូវដឹង key + Base URL → combo Model នៃផ្ទាំងផ្សេងៗ (OpenAI ឬ Gemini) ហើយជ្រើស model ដែលរក្សាទុកវិញ
         self._sync_model_combos({self.stt_model: s.value("stt_model", ""), self.vsrt_model: s.value("vsrt_model", ""),
@@ -4498,10 +4556,16 @@ class MainWindow(QMainWindow):
         sp.router_on.toggled.connect(lambda on: sp.router_direct.isChecked() != on and sp.router_direct.setChecked(on))
         sp.router_direct.toggled.connect(lambda on: sp.router_on.isChecked() != on and sp.router_on.setChecked(on))
         sp.btn_router_cfg.clicked.connect(self._router_settings)
+        sp.btn_api.clicked.connect(self._api_key_window)
+        sp.btn_api.setVisible(not self._client_mode())
         # Dashboard បត់/លា — រក្សាទុក
         sp.router_panel.set_collapsed(s.value("router_panel_collapsed", "false") in (True, "true"), emit=False)
         sp.router_panel.collapsed_changed.connect(lambda on: s.setValue("router_panel_collapsed", on))
         self._direct_show(gemini_direct.status_text() if backend.ROUTER_DIRECT else "○ មិនទាន់បើក")
+        if not backend.ROUTER_ENABLED:  # Router ត្រូវបានដកចេញ → លាក់គ្រប់កន្លែង
+            sp.router_ui = False
+            for w in (sp.router_bar, sp.router_panel, sp.router_direct, sp.router_row):
+                w.hide()
         if backend.ROUTER_DIRECT:
             self._direct_start()
         # Model របស់ Server ផ្ទាល់ខ្លួន — ទាញពី /v1/models ពេល Server សកម្ម (ក្នុង _simple_key_state)
@@ -4761,8 +4825,11 @@ class MainWindow(QMainWindow):
         part_sec = sp.part.value() * 60
         # Server ផ្ទាល់ខ្លួន → model ដែលជ្រើស · Relay/Bayon/Google → 3.8 Flash
         model = (sp.model.currentData() if self._uses_router() or self._uses_openai() else None) or "gemini-3.8-flash"
+        # Auto: លទ្ធផលរៀបតាមថ្ងៃ — Output/2026-11-20/<រឿង>_dub_…/ (ឈ្មោះ Folder ឆ្នាំ-ខែ-ថ្ងៃ → តម្រៀបតាមឈ្មោះ = តាមថ្ងៃ)
+        day_dir = os.path.join(OUTPUT_DIR, time.strftime("%Y-%m-%d"))
+        os.makedirs(day_dir, exist_ok=True)
         opts = {"key": key, "model": model, "engine": asr, "gpu": True, "lang": sp.lang.currentData(),
-                "dub": dub, "dub_setup": backend._dub_setup, "safe_name": backend.safe_name, "out_dir": OUTPUT_DIR,
+                "dub": dub, "dub_setup": backend._dub_setup, "safe_name": backend.safe_name, "out_dir": day_dir,
                 "orig_volume": 1.0 if novocal else 0.0 if sp.mute.isChecked() else self.orig_volume.value() / 100,
                 "novocal": novocal, "clean_voice": sp.clean_voice.isChecked(), "merge": sp.merge.isChecked(),
                 "duck": sp.duck.currentIndex() if novocal or not sp.mute.isChecked() else 0,

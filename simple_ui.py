@@ -535,18 +535,24 @@ class SimplePage(QWidget):
         sync = lambda: self.duck.setEnabled(self.novocal.isChecked() or not self.mute.isChecked())  # noqa: E731
         self.mute.toggled.connect(lambda _: sync())
         self.novocal.toggled.connect(lambda _: sync())
-        sl.addWidget(self._label("🔑 Bayon / Gemini / OpenAI key (សម្រាប់បកប្រែ)"))
+        # key និង Base URL = ទិន្នន័យ (លាក់) — Admin កែក្នុង window "🔑 API Key" ដាច់ដោយឡែក · អតិថិជនមិនឃើញអ្វីទាំងអស់
+        self.btn_api = QPushButton("🔑 API Key (Admin)…")
+        self.btn_api.setCursor(Qt.PointingHandCursor)
+        self.btn_api.setToolTip("បើក window ដាក់ API key សម្រាប់បកប្រែ — សម្រាប់ Admin ប៉ុណ្ណោះ")
+        sl.addWidget(self.btn_api)
         self.key = QLineEdit()
         self.key.setEchoMode(QLineEdit.Password)
         self.key.setPlaceholderText("bayon_sk_... · AIza... (Gemini) · sk-... (OpenAI/ChatGPT) — ច្រើន key បំបែកដោយ ,")
         self.key.setToolTip("key ច្រើន → key មានបញ្ហា ប្តូរទៅ key បន្ទាប់ដោយស្វ័យប្រវត្តិ\n"
                             "sk-… (OpenAI): ជ្រើស model + តម្លៃក្នុង 1M token ខាងក្រោម · Whisper ស្តាប់ · ភេទតាម pitch")
         sl.addWidget(self.key)
+        self.key.hide()
         self.base_url = QLineEdit()
         self.base_url.setPlaceholderText("Server ផ្ទាល់ខ្លួន (ទុកទទេ = Bayon/Google) ឧ. http://100.x.x.x:5560/v1")
-        self.base_url.setToolTip("Base URL នៃ server OpenAI-compatible (ឧ. Gemini Router របស់ម្ចាស់តាម Tailscale)\n"
+        self.base_url.setToolTip("Base URL នៃ server OpenAI-compatible\n"
                                  "key ដែលមិនមែន AIza… នឹងទៅ server នេះជំនួស Bayon")
         sl.addWidget(self.base_url)
+        self.base_url.hide()
         # ⚡ Gemini Router ក្នុងកម្មវិធី (Direct) — engine របស់ Router ក្នុង process នេះ · មិនបាច់បើក Router server ដាច់ដោយឡែក
         self.router_direct = QCheckBox("⚡ Gemini Router ក្នុងកម្មវិធី (Direct)")
         # អក្សរវែង → កុំឱ្យពង្រីកទទឹងផ្ទាំង (ផ្ទាំង 330px — ធំជាងនេះ អ្វីៗត្រូវកាត់)
@@ -977,7 +983,7 @@ class SimplePage(QWidget):
         self._board_refresh()
         self.title.setVisible(not vector)
         self.steps.setVisible(not vector)
-        self.router_bar.setVisible(not vector)
+        self.router_bar.setVisible(not vector and getattr(self, "router_ui", True))
         self.drop.icon.setVisible(not vector)  # Vector: ទុកកន្លែងឲ្យបន្ទះសៀគ្វី
         for card in self.cards:
             card.sync_skin()

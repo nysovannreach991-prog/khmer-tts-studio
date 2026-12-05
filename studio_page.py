@@ -906,7 +906,7 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
         path = os.path.normpath(path)
         if os.path.isdir(path):
             videos = sorted((os.path.join(path, f) for f in os.listdir(path)
-                             if os.path.splitext(f)[1].lower() in VIDEO_EXT), key=lambda p: [int(t) if t.isdigit() else t.lower()
+                             if os.path.splitext(f)[1].lower() in VIDEO_EXT and not f.startswith("._")), key=lambda p: [int(t) if t.isdigit() else t.lower()
                                                                                              for t in __import__("re").split(r"(\d+)", os.path.basename(p))])
             if not videos:
                 return self.say("⚠ Folder នេះគ្មានវីដេអូ")
@@ -1370,7 +1370,7 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
         key, model = self._key_model()
         if not key:
             self.chain = []
-            return self.say("⚠ ត្រូវការ key បកប្រែ (⚙ ការកំណត់) ឬបើក Gemini Router Direct")
+            return self.say("⚠ ត្រូវការ key បកប្រែ (⚙ ការកំណត់)")
         src = [r.get("original") or r["text"] for r in self.rows]
         total = -(-len(src) // transcribe.TRANSLATE_BATCH)
         count = [0]
@@ -1806,7 +1806,7 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
             return
         key, model = self._key_model()
         if not key:
-            return self.say("⚠ RECAP ត្រូវការ key AI (⚙ ការកំណត់) ឬបើក Gemini Router Direct")
+            return self.say("⚠ RECAP ត្រូវការ key AI (⚙ ការកំណត់)")
         total_s = max(self._gdur() / 1000, self.rows[-1]["end"] / 1000)
         mins, ok = QInputDialog.getInt(self, "សង្ខេបរឿង RECAP", f"រឿងនេះវែង {_fmt(total_s * 1000)} — RECAP ប៉ុន្មាននាទី?",
                                        max(1, min(3, int(total_s / 300) or 1)), 1, 20)

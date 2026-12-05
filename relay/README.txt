@@ -11,7 +11,8 @@ Folder "relay" មិនត្រូវបានផ្ញើទៅអតិថ�
 3. ចុច "Edit code" → លុបកូដទាំងអស់ → បិទភ្ជាប់កូដពីឯកសារ relay\worker.js → Deploy (ខាងលើស្តាំ)។
 4. ត្រឡប់ទៅ Worker → Settings → Variables and Secrets → Add:
      Type: Secret   Name: API_KEYS   Value: key ទាំងអស់ បំបែកដោយ ,
-                                           ឧ. bayon_sk_aaa,bayon_sk_bbb,AIzaXXX,AIzaYYY
+                                           ឧ. sk-proj-xxx (OpenAI),bayon_sk_aaa,AIzaXXX
+                                           (OpenAI = បកប្រែអត្ថបទ · Gemini TTS និងស្តាប់សំឡេង ត្រូវការ AIza…)
      Type: Text     Name: REVOKED    Value: (ទុកទទេ — ពេលក្រោយដាក់ License ID ដែលចង់បិទ)
    → Deploy។
 5. ចម្លង URL នៃ Worker (ឧ. https://ai-team-relay.<ឈ្មោះអ្នក>.workers.dev)

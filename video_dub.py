@@ -442,6 +442,55 @@ def trim_video(video, start, end, out, reencode):
                 raise
 
 
+def xform_active(xf):
+    """xf = {"speed": 1.0–2.0, "flip": bool, "sx": ទទឹង, "sy": កម្ពស់ (1.0 = ដើម)} → មានអ្វីត្រូវប្តូរឬទេ"""
+    return bool(xf) and (abs(float(xf.get("speed", 1)) - 1) > 0.001 or bool(xf.get("flip"))
+                         or abs(float(xf.get("sx", 1)) - 1) > 0.001 or abs(float(xf.get("sy", 1)) - 1) > 0.001)
+
+
+def xform_filters(xf, has_audio):
+    """→ (filter_complex, map args) · ទំហំស៊ុមនៅដដែល: Scale > 100% = កាត់គែម · < 100% = គែមខ្មៅ"""
+    speed = min(max(float(xf.get("speed", 1)), 0.5), 2.0)
+    sx, sy = (min(max(float(xf.get(k, 1)), 0.2), 3.0) for k in ("sx", "sy"))
+    chain = ["hflip"] if xf.get("flip") else []
+    v = "[0:v]" + (",".join(chain) or "null")
+    if abs(sx - 1) > 0.001 or abs(sy - 1) > 0.001:
+        v += (f",split[xa][xb];[xa]scale=trunc(iw*{sx:.4f}/2)*2:trunc(ih*{sy:.4f}/2)*2[xs];"
+              "[xb]drawbox=c=black:t=fill[xbg];[xbg][xs]overlay=(W-w)/2:(H-h)/2")
+    if abs(speed - 1) > 0.001:
+        v += f",setpts=PTS/{speed:.4f}"
+    graph, maps = v + "[xv]", ["-map", "[xv]"]
+    if has_audio:
+        graph += f";[0:a:0]atempo={speed:.4f}[xo]" if abs(speed - 1) > 0.001 else ";[0:a:0]anull[xo]"
+        maps += ["-map", "[xo]"]
+    return graph, maps, speed
+
+
+def _hq(args):
+    """ឯកសារកណ្តាល (នឹង encode ម្តងទៀតពេលដាក់ Logo) → គុណភាពខ្ពស់ជាងលំនាំដើម 5 កម្រិត"""
+    out = list(args)
+    for i, a in enumerate(out[:-1]):
+        if a in ("-cq", "-crf", "-global_quality", "-qp_i", "-qp_p"):
+            out[i + 1] = str(max(int(out[i + 1]) - 5, 12))
+    return out
+
+
+def transform_video(video, out, xf, duration, has_audio, job=None):
+    """Speed / Flip / Scale → out (.mp4) · ត្រឡប់ speed ដែលប្រើ (រយៈពេលថ្មី = duration / speed)"""
+    graph, maps, speed = xform_filters(xf, has_audio)
+    progress = _StagePct(job) if job is not None else {}
+    for enc in dict.fromkeys([ov.pick_encoder(), "libx264"]):
+        try:
+            _run_ffmpeg(["-i", video, "-filter_complex", graph, *maps, *_hq(ov.encoder_args(enc)),
+                         "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], duration / speed, progress)
+            return speed
+        except RuntimeError:
+            if enc == "libx264":
+                raise
+            if job is not None:
+                job["warnings"].append(f"{enc} បរាជ័យ — ប្រើ libx264 ជំនួស (យឺតជាង)")
+
+
 def separate_vocals(src, out_audio, job, sub=None):
     """លុបការនិយាយ (vocal_remove ក្នុង process កូន) — job["status"] = "separating", job["stage_pct"] = %
     sub = job vocal_remove ដែលបានចាប់ផ្តើមរួច (ស្របពេលជាមួយ TTS) — រង់ចាំវា"""
@@ -463,7 +512,7 @@ def separate_vocals(src, out_audio, job, sub=None):
     return path
 
 
-def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=None, novocal=False):
+def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=None, novocal=False, xform=None):
     """ដាក់តែ Logo / Lower third / Watermark / Ads លើវីដេអូដែលមានស្រាប់ (រក្សាសំឡេងដើម, មិនបកប្រែ)។
     trim = {"start": វិនាទី, "length": វិនាទី, "snap": True} → កាត់យកតែផ្នែកនោះជាមុនសិន
     novocal = True → លុបសំឡេងនិយាយចេញ (រក្សាភ្លេង/សូរ) — status "separating", stage_pct"""
@@ -493,6 +542,14 @@ def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=Non
                             for c in cues if c["end"] > ms0 and c["start"] < ms1]
                     job["trimmed"] = (round(t0, 2), round(t1, 2))
             job["done"] = 1
+            if xform_active(xform):  # Speed / Flip / Scale ជាមុន → Logo / Ads / ការកាត់ផ្នែក គិតតាមវីដេអូថ្មី
+                job["status"], job["stage_pct"] = "transforming", 0
+                cur_dur = probe(src)[0] if src != video else duration
+                out = os.path.join(tmp, "xform.mp4")
+                speed = transform_video(src, out, xform, cur_dur, has_audio, job)
+                src = out
+                cues = [dict(c, start=c["start"] / speed, end=c["end"] / speed) for c in cues]
+                job["stage_pct"] = 0
             bg = None
             if novocal:
                 bg = separate_vocals(src, os.path.join(tmp, "novocal.flac"), job)

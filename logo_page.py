@@ -7,7 +7,8 @@ import time
 
 from PyQt5.QtCore import QEasingCurve, QPoint, QPropertyAnimation, Qt, QTimer, pyqtSignal
 from PyQt5.QtWidgets import (
-    QCheckBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QFileDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSlider, QSpinBox,
+    QVBoxLayout, QWidget,
 )
 
 import app as backend
@@ -23,7 +24,7 @@ KINDS = [("lg", "🏷 Logo"), ("lt", "📺 Lower third"), ("wm", "💧 Watermark
 
 def _videos_in(folder):
     return sorted(os.path.join(folder, f) for f in os.listdir(folder)
-                  if f.lower().endswith(VIDEO_EXT) and os.path.isfile(os.path.join(folder, f)))
+                  if f.lower().endswith(VIDEO_EXT) and not f.startswith("._") and os.path.isfile(os.path.join(folder, f)))
 
 
 def _unique_dir(path):
@@ -33,6 +34,10 @@ def _unique_dir(path):
         n += 1
         out = f"{path}_{n}"
     return out
+
+
+XF_TIP = (" — % (100 = ដើម) · ទាញដាច់ពីគ្នា មិន Lock សមាមាត្រ\n"
+          "ទំហំស៊ុមនៅដដែល: ធំជាង 100% = កាត់គែម · តូចជាង 100% = គែមខ្មៅ")
 
 
 class VideoCard(StoryCard):
@@ -163,6 +168,50 @@ class LogoPage(QWidget):
             self.merge.toggled.connect(lambda on: s.setValue("logo_merge", on))
             self.part.valueChanged.connect(lambda v: s.setValue("logo_part", v))
 
+        # ---- 🎞 វីដេអូ: Speed · Flip · Scale (ទទឹង / កម្ពស់ ដាច់ពីគ្នា) ----
+        xf_row = QHBoxLayout()
+        lab = QLabel("⚡ Speed")
+        lab.setObjectName("sideLabel")
+        self.speed = QComboBox()
+        for n in range(10, 21):
+            self.speed.addItem(f"x{n / 10:.1f}" + ("  (ដើម)" if n == 10 else ""), n / 10)
+        self.speed.setToolTip("ល្បឿនវីដេអូ និងសំឡេង (x1.0 = ដើម · x2.0 = លឿនទ្វេដង)")
+        self.flip = QCheckBox("↔ Flip")
+        self.flip.setToolTip("ត្រឡប់វីដេអូឆ្វេង ↔ ស្តាំ (Horizontal) · Logo មិនត្រឡប់ទេ")
+        xf_row.addWidget(lab)
+        xf_row.addWidget(self.speed, 1)
+        xf_row.addWidget(self.flip)
+        ll.addLayout(xf_row)
+        self.scale = {}
+        for key, text, tip in (("sx", "↔ ទទឹង", "ទទឹងវីដេអូ"), ("sy", "↕ កម្ពស់", "កម្ពស់វីដេអូ")):
+            row = QHBoxLayout()
+            lab = QLabel(text)
+            lab.setObjectName("sideLabel")
+            lab.setFixedWidth(118)
+            sl = QSlider(Qt.Horizontal)
+            sl.setRange(50, 200)
+            sl.setValue(100)
+            sl.setToolTip(tip + XF_TIP)
+            val = QLabel("100%")
+            val.setFixedWidth(46)
+            val.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
+            sl.valueChanged.connect(lambda v, lb=val: lb.setText(f"{v}%"))
+            row.addWidget(lab)
+            row.addWidget(sl, 1)
+            row.addWidget(val)
+            ll.addLayout(row)
+            self.scale[key] = sl
+        self.btn_xf_reset = self._button("↺", self._xf_reset, "ត្រឡប់ Speed / Flip / Scale ទៅដើម")
+        xf_row.addWidget(self.btn_xf_reset)
+        if s is not None:
+            self._select_speed(float(s.value("logo_speed", 1.0) or 1.0))
+            self.flip.setChecked(s.value("logo_flip", "false") in (True, "true", "1"))
+            for key, sl in self.scale.items():
+                sl.setValue(int(float(s.value(f"logo_{key}", 100) or 100)))
+                sl.valueChanged.connect(lambda v, k=key: s.setValue(f"logo_{k}", v))
+            self.speed.currentIndexChanged.connect(lambda _: s.setValue("logo_speed", self.speed.currentData()))
+            self.flip.toggled.connect(lambda on: s.setValue("logo_flip", on))
+
         self.headline = QLabel("")
         self.headline.setObjectName("simpleHeadline")
         self.headline.setWordWrap(True)
@@ -184,6 +233,10 @@ class LogoPage(QWidget):
         go_row.addWidget(self.btn_stop)
         go_row.addWidget(self.btn_go, 1)
         ll.addLayout(go_row)
+        self.speed.currentIndexChanged.connect(lambda _: self._xf_changed())
+        self.flip.toggled.connect(lambda _: self._xf_changed())
+        for sl in self.scale.values():
+            sl.valueChanged.connect(lambda _: self._xf_changed())
         self.merge.toggled.connect(lambda _: self._sync())  # ភ្ជាប់ក្រោយពី widget ទាំងអស់ដែល _sync ប្រើបង្កើតរួច
         self.part.valueChanged.connect(lambda _: self._sync())
         body.addWidget(left)
@@ -194,6 +247,7 @@ class LogoPage(QWidget):
         pl.setContentsMargins(14, 12, 14, 14)
         pl.addWidget(host.ov_preview_panel)  # ផ្ទាំង Preview ដើម (មើលជាមុន + ▶ Preview វីដេអូ)
         host.ov_stage.more.connect(self._open_settings_at)  # ⚙ លើ Preview → ការកំណត់ពេញ
+        self._xf_preview()
         body.addWidget(preview, 1)
         outer.addLayout(body, 1)
 
@@ -321,7 +375,7 @@ class LogoPage(QWidget):
                         d = os.path.join(p, sub)
                         if os.path.isdir(d) and _videos_in(d):
                             groups.setdefault(d, []).extend(_videos_in(d))
-            elif p.lower().endswith(VIDEO_EXT) and os.path.isfile(p):
+            elif p.lower().endswith(VIDEO_EXT) and not os.path.basename(p).startswith("._") and os.path.isfile(p):
                 groups.setdefault(os.path.dirname(p), []).append(p)
         known = {c.path for c in self.cards}
         for folder, videos in groups.items():
@@ -362,6 +416,43 @@ class LogoPage(QWidget):
         self.bar.set_pct(0)
         self._sync()
 
+    # ---------- 🎞 Speed · Flip · Scale ----------
+    def xform(self):
+        """→ {"speed", "flip", "sx", "sy"} ឬ None បើគ្មានអ្វីប្តូរ"""
+        xf = {"speed": float(self.speed.currentData() or 1.0), "flip": self.flip.isChecked(),
+              "sx": self.scale["sx"].value() / 100, "sy": self.scale["sy"].value() / 100}
+        return xf if video_dub.xform_active(xf) else None
+
+    def _xf_text(self):
+        xf = self.xform()
+        if not xf:
+            return []
+        out = [f"⚡ x{xf['speed']:.1f}"] if abs(xf["speed"] - 1) > 0.001 else []
+        out += ["↔ Flip"] if xf["flip"] else []
+        if abs(xf["sx"] - 1) > 0.001 or abs(xf["sy"] - 1) > 0.001:
+            out.append(f"Scale {round(xf['sx'] * 100)}×{round(xf['sy'] * 100)}%")
+        return out
+
+    def _select_speed(self, value):
+        i = self.speed.findData(round(min(max(value, 1.0), 2.0), 1))
+        self.speed.setCurrentIndex(max(i, 0))
+
+    def _xf_reset(self):
+        self._select_speed(1.0)
+        self.flip.setChecked(False)
+        for sl in self.scale.values():
+            sl.setValue(100)
+
+    def _xf_preview(self):
+        stage = getattr(self.host, "ov_stage", None)
+        if stage is not None:
+            stage.set_xform(float(self.speed.currentData() or 1.0), self.flip.isChecked(),
+                            self.scale["sx"].value() / 100, self.scale["sy"].value() / 100)
+
+    def _xf_changed(self):
+        self._xf_preview()
+        self._sync()
+
     # ---------- ដំណើរការ ----------
     def _selection(self):
         overlays = [o for o in self.host.overlays() if self.use[o["kind"]].isChecked()]
@@ -389,34 +480,40 @@ class LogoPage(QWidget):
             return
         overlays, ads = self._selection()
         names = [label for kind, label in KINDS if kind in ready and self.use[kind].isChecked()]
-        if not ready:
+        xf = self._xf_text()
+        if not ready and not xf:
             self.headline.setText("⚠ មិនទាន់កំណត់ Logo / Ads — ចុច ⚙ ការកំណត់ Logo & Ads")
-        elif not names:
+        elif not names and not xf:
             self.headline.setText("⚠ សូមធីក Logo / Ads ដែលចង់ដាក់")
         else:
             plan = ["🧩 Merge សិន"] if self.merge.isChecked() and any(len(c.videos) > 1 for c in self.cards) else []
             plan += [f"✂ កាត់ {self.part.value()} នាទី"] if self.part.value() else []
-            self.headline.setText("នឹងដាក់: " + " · ".join(names) + "".join(f" · {x}" for x in plan))
+            self.headline.setText("នឹងដាក់: " + " · ".join(names + xf) + "".join(f" · {x}" for x in plan))
         self.merge.setEnabled(not self.active)
         self.part.setEnabled(not self.active)
+        for w in (self.speed, self.flip, self.btn_xf_reset, *self.scale.values()):
+            w.setEnabled(not self.active)
 
     def start(self):
         host = self.host
         if self.active or host.busy or not self.cards or not host._check_ffmpeg():
             return
         overlays, ads = self._selection()
-        if not (overlays or ads):
+        xform = self.xform()
+        if not (overlays or ads or xform):
             self._sync()
             return self.btn_settings.setChecked(True)
         todo = [c for c in self.cards if c.st["status"] != "done"] or self.cards
-        if not host.confirm_overlays([(os.path.basename(c.path), c.videos[0]) for c in todo], overlays, ads,
-                                     use_ads=bool(ads)):
+        if (overlays or ads) and not host.confirm_overlays(
+                [(os.path.basename(c.path), c.videos[0]) for c in todo], overlays, ads, use_ads=bool(ads)):
             return
+        host.ov_stage.pause()
         for c in todo:
             c.st.update(status="waiting", stage=None, pct=0, msg="", t0=None, t1=None, out=None, notes=[])
             c.update_from(c.st, 0)
         self.queue, self.total, self.done_n = list(todo), len(todo), 0
         self.specs = (overlays, ads, self.part.value() * 60, self.merge.isChecked())
+        self.xf_spec = xform
         self.active, self.stop_req, self.t0 = True, False, time.time()
         host.set_busy(True)
         self.btn_go.setText("⏳  កំពុងដាក់...")
@@ -470,7 +567,8 @@ class LogoPage(QWidget):
         card, (overlays, ads, part_sec, _) = self.cur, self.specs
         video = self.videos[self.vi]
         stem = backend.safe_name(os.path.splitext(os.path.basename(video))[0]) or f"video{self.vi + 1}"
-        self.job = video_dub.start_brand_job(video, self.work, f"{stem}_{self.vi}", overlays, ads, part_sec)
+        self.job = video_dub.start_brand_job(video, self.work, f"{stem}_{self.vi}", overlays, ads, part_sec,
+                                             xform=self.xf_spec)
         self.timer.start(300)
 
     def _collect_video(self, s):
@@ -546,9 +644,13 @@ class LogoPage(QWidget):
                 return self._next_video()
             return self._finish_card(card)
         else:
-            pct = int(s.get("stage_pct", 0)) if s["status"] == "video" else 0
-            step = {"analyzing": "កំពុងរកចន្លោះស្ងាត់...", "trimming": "កំពុងកាត់..."}.get(
+            pct = int(s.get("stage_pct", 0)) if s["status"] in ("video", "transforming") else 0
+            two = bool(getattr(self, "xf_spec", None))  # Speed/Flip/Scale = ពាក់កណ្តាលដំបូង · Logo = ពាក់កណ្តាលក្រោយ
+            step = {"analyzing": "កំពុងរកចន្លោះស្ងាត់...", "trimming": "កំពុងកាត់...",
+                    "transforming": f"កំពុងប្តូរ Speed / Flip / Scale {pct}%"}.get(
                 s["status"], f"កំពុងដាក់ Logo {pct}%")
+            if two:
+                pct = pct // 2 + (50 if s["status"] == "video" else 0)
             msg = f"វីដេអូ {self.vi + 1}/{n} · {step}" if n > 1 else step
             total = int((100 * self.vi + pct) / n)
             if getattr(self, "merged", False):

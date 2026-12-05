@@ -62,6 +62,9 @@ def _write_srt(path, cues, field="text"):
             f.write(f"{i}\n{transcribe._fmt(c['start'] / 1000)} --> {transcribe._fmt(c['end'] / 1000)}\n{text}\n\n")
 
 
+THUMB_EXT = {".jpg", ".jpeg", ".png", ".webp"}
+
+
 def _flatten(top, story_dir, folder, name_base, parts):
     """មិន Merge: លទ្ធផលរបស់ Part មួយ (story_dir/<folder>/…) → លើកមក story_dir ផ្ទាល់ ឱ្យ Part ទាំងអស់នៅ Folder តែមួយ
     partNN.mp4 (កាត់ជាផ្នែក) → <Part>_partNN.mp4 កុំឱ្យជាន់ឈ្មោះគ្នា · ត្រឡប់ (folder ធៀប top, parts ដែលកែ path)"""
@@ -78,6 +81,25 @@ def _flatten(top, story_dir, folder, name_base, parts):
         pass
     return rel, [dict(p, name=renamed.get(p["name"], p["name"]), path=f"{rel}/{renamed.get(p['name'], p['name'])}")
                  for p in parts]
+
+
+def _copy_thumbs(src, dest):
+    """Thumbnail (រូបភាព) ក្នុង Folder វីដេអូដើម → ចម្លងទៅ Folder លទ្ធផលរបស់រឿង · មានរួច → រំលង · ត្រឡប់ចំនួនដែលចម្លង"""
+    n = 0
+    try:
+        names = sorted(os.listdir(src))
+    except OSError:
+        return 0
+    for name in names:
+        path, target = os.path.join(src, name), os.path.join(dest, name)
+        if os.path.splitext(name)[1].lower() not in THUMB_EXT or not os.path.isfile(path) or os.path.exists(target):
+            continue
+        try:
+            shutil.copy2(path, target)
+            n += 1
+        except OSError:
+            pass
+    return n
 
 
 class Pipeline:
@@ -497,6 +519,7 @@ class Pipeline:
                           (" + កាត់ជាផ្នែក" if o["part_sec"] else "") + "...")
         j = _poll(job, tick, self.stop)
         st["out"] = os.path.join(o["out_dir"], j["folder"])
+        _copy_thumbs(self.stories[i]["folder"], st["out"])
         parts = len(j.get("parts") or [])
         # វីដេអូពេញ (សម្រាប់ Upload ទៅ Google Drive): _full.mp4 ពេលកាត់ជាផ្នែក ឬវីដេអូតែមួយ
         if j.get("full"):

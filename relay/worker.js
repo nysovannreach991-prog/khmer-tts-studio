@@ -1,7 +1,8 @@
 // AI Team #1 — Relay (Cloudflare Worker) · ម្ចាស់តែប៉ុណ្ណោះ (មិនផ្ញើទៅអតិថិជន)
 // អតិថិជន (License AT1-…) → Relay នេះ → API key របស់ម្ចាស់ (Bayon + Google) → លទ្ធផលបកប្រែ
 // key មិនដែលចេញទៅកុំព្យូទ័រអតិថិជនទេ · ការកំណត់ (Cloudflare → Worker → Settings → Variables and Secrets):
-//   API_KEYS  (Secret)  key ទាំងអស់ បំបែកដោយ , ឬបន្ទាត់ថ្មី — bayon_sk_… និង/ឬ AIza…
+//   API_KEYS  (Secret)  key ទាំងអស់ បំបែកដោយ , ឬបន្ទាត់ថ្មី — sk-… (OpenAI) និង/ឬ bayon_sk_… និង/ឬ AIza…
+//   OPENAI_MODEL (Text) ជម្រើស — model OpenAI (បើទទេ = gpt-6-luna)
 //   REVOKED   (Text)    License ID ដែលដកសិទ្ធិ បំបែកដោយ , (ID បង្ហាញក្នុង license_admin)
 //   PUBLIC_KEY(Text)    ជម្រើស — បើទទេ ប្រើតម្លៃខាងក្រោម (ដូច licensing.py)
 const PUBLIC_KEY = "595f9addbea9c21acd0cbe2ad3a39c7c00a0ebf6a63dc6f30cc6f2bc4aca9be4";
@@ -10,6 +11,9 @@ const GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{mod
 const BAYON_URL = "https://bayongateway.com/v1/chat/completions";
 const BAYON_MODELS = { "gemini-3.5-flash": "gemini-3.8-flash", "gemini-3.1-pro-preview": "gemini-3.7-pro",
                        "gemini-2.5-flash": "gemini-3-flash" };
+const OPENAI_URL = "https://api.openai.com/v1/chat/completions";
+const OPENAI_MODEL = "gpt-6-luna";
+const isOpenAI = (k) => k.startsWith("sk-");
 const cooldown = new Map(); // key → ពេលដែលអាចប្រើវិញ (ms) — តាម isolate (ល្អបំផុតតាមដែលអាច)
 
 // ---------------- License (ដូច licensing.py) ----------------
@@ -110,6 +114,30 @@ async function callBayon(key, model, body) {
   return { candidates: [{ content: { parts: [{ text: wantJson ? jsonText(out) : out }] } }] };
 }
 
+// OpenAI (ChatGPT) — បកប្រែអត្ថបទប៉ុណ្ណោះ (model chat មិនស្តាប់សំឡេង) · ដូច app.py _gateway_post
+async function callOpenAI(key, model, body, env) {
+  const config = body.generationConfig || {};
+  const content = body.contents[0].parts.filter((p) => p.text !== undefined).map((p) => ({ type: "text", text: p.text }));
+  const wantJson = config.responseMimeType === "application/json";
+  if (wantJson)
+    content.push({ type: "text", text: "Reply with ONLY valid JSON (no markdown) matching this JSON schema: " +
+                                       JSON.stringify(lowerSchema(config.responseSchema || {})) });
+  if (!/^(gpt-|o\d)/.test(model)) model = env.OPENAI_MODEL || OPENAI_MODEL; // កម្មវិធីផ្ញើឈ្មោះ model Gemini
+  const payload = { model, messages: [{ role: "user", content }] };
+  if (/^(gpt-5|gpt-6|o\d)/.test(model)) payload.reasoning_effort = "low";
+  if (wantJson) payload.response_format = { type: "json_object" };
+  const r = await fetch(OPENAI_URL, {
+    method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+    body: JSON.stringify(payload),
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Fail(r.status, `OpenAI ${r.status}: ${text.slice(0, 300)}`);
+  const data = JSON.parse(text), out = data.choices?.[0]?.message?.content || "";
+  return { candidates: [{ content: { parts: [{ text: wantJson ? jsonText(out) : out }] } }],
+           usageMetadata: { promptTokenCount: data.usage?.prompt_tokens || 0,
+                            candidatesTokenCount: data.usage?.completion_tokens || 0 } };
+}
+
 // key មានបញ្ហា → ឈប់ប្រើមួយរយៈ ហើយសាក key បន្ទាប់
 function rest(e) {
   const m = String(e.message);
@@ -123,14 +151,20 @@ async function generate(env, model, body) {
   const keys = (env.API_KEYS || "").split(/[\s,]+/).filter(Boolean);
   if (!keys.length) throw new Fail(503, "Relay មិនទាន់មាន API key — ម្ចាស់ត្រូវដាក់ API_KEYS");
   const audio = (body.generationConfig?.responseModalities || []).includes("AUDIO");
+  const listens = body.contents[0].parts.some((p) => p.inlineData); // សំឡេងចូល → OpenAI មិនទទួល
   const now = Date.now(), start = Math.floor(Math.random() * keys.length);
-  let order = keys.map((_, i) => keys[(start + i) % keys.length]).filter((k) => !audio || k.startsWith("AIza"));
+  let order = keys.map((_, i) => keys[(start + i) % keys.length])
+    .filter((k) => (!audio || k.startsWith("AIza")) && !(listens && isOpenAI(k)));
+  // "audio" + 400 → កម្មវិធីបកប្រែតាមអត្ថបទជំនួស (transcribe.gemini_voice_lines)
+  if (!order.length && listens) throw new Fail(400, "Relay (OpenAI) មិនទទួល audio — បកប្រែតាមអត្ថបទ (Whisper + បកប្រែ)");
+  if (!order.length) throw new Fail(400, "Gemini TTS ត្រូវការ key Google (AIza…) ក្នុង Relay — សូមប្រើ Edge TTS");
   const ready = order.filter((k) => (cooldown.get(k) || 0) <= now);
   order = ready.length ? ready : order;
   const errors = [];
   for (const key of order.slice(0, 6)) { // សាកយ៉ាងច្រើន 6 key ក្នុងមួយសំណើ
     try {
-      return key.startsWith("AIza") ? await callGoogle(key, model, body) : await callBayon(key, model, body);
+      return key.startsWith("AIza") ? await callGoogle(key, model, body)
+        : isOpenAI(key) ? await callOpenAI(key, model, body, env) : await callBayon(key, model, body);
     } catch (e) {
       errors.push(`${mask(key)}: ${reason(e)}`);
       const wait = rest(e);
@@ -164,7 +198,8 @@ export default {
         return reply(200, { ok: true, service: "AI Team #1 relay", keys: keys.length > 0,
                             bayon: keys.filter((k) => k.startsWith("bayon_sk_")).length,
                             google: keys.filter((k) => k.startsWith("AIza")).length,
-                            other: keys.filter((k) => !/^(bayon_sk_|AIza)/.test(k)).length });
+                            openai: keys.filter(isOpenAI).length,
+                            other: keys.filter((k) => !/^(bayon_sk_|AIza|sk-)/.test(k)).length });
       }
       const who = await checkLicense(req.headers.get("X-License"), req.headers.get("X-Machine"), env);
       if (url.pathname === "/v1/check") return reply(200, { ok: true, name: who.name });

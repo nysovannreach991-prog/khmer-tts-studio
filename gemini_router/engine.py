@@ -924,7 +924,7 @@ def kill_profile_browser_processes(account_id: str):
     $searcher = [System.Management.ManagementObjectSearcher]::new("SELECT ProcessId, CommandLine FROM Win32_Process WHERE Name LIKE '%chrome%' OR Name LIKE '%headless%'")
     foreach ($r in $searcher.Get()) {{
         $cmd = [string]$r["CommandLine"]
-        if ($cmd -like "*{clean_id}*") {{
+        if ($cmd -match ('profiles[\\/]' + [regex]::Escape('{clean_id}') + '(["\s\\/]|$)')) {{
             if ($cmd -like "*--remote-debugging-port=9222*") {{
                 continue
             }}
@@ -1499,8 +1499,18 @@ class AccountManager:
             pass
 
         # Auto-restore session cookies from portable_session.json if available
+        # ONLY when the profile itself has no Google login (new Windows / wiped profile). The backup is an
+        # older snapshot: writing it over a profile that is signed in replaces the fresh login (or Google's
+        # rotated __Secure-1PSIDTS tokens) with stale ones, and Google then signs the account out.
         session_file = profile_path / "portable_session.json"
-        if session_file.exists():
+        profile_auth_cnt = 0
+        try:
+            profile_auth_cnt = await context_google_auth_count(context)
+        except Exception as cnt_err:
+            logger.debug(f"[{account_name}] Auth cookie count note: {cnt_err}")
+        if session_file.exists() and profile_auth_cnt >= 2:
+            logger.info(f"[{account_name}] Profile already has a Google login ({profile_auth_cnt} auth cookies) - backup not restored.")
+        elif session_file.exists():
             try:
                 raw_text = session_file.read_text(encoding="utf-8")
                 s_data = json.loads(raw_text)
@@ -1591,6 +1601,23 @@ class AccountManager:
 
         acc = self.accounts[account_id]
         
+        load_gen = acc._load_gen = getattr(acc, "_load_gen", 0) + 1
+
+        # A Chrome left over from an earlier run (crash / window left open) still holds this profile: a new
+        # launch would hand over to it and hang for 180s, or exit with "profile in use" (exit code 21).
+        try:
+            if (profile_path / "lockfile").exists() and acc.status not in ("manual_control", "logging_in"):
+                logger.info(f"[{account_id}] Profile is held by a leftover Chrome - closing it before launch.")
+                await asyncio.to_thread(kill_profile_browser_processes, account_id)
+                await asyncio.sleep(0.5)
+                for lf in ("lockfile", "SingletonLock", "SingletonCookie", "SingletonSocket"):
+                    try:
+                        (profile_path / lf).unlink(missing_ok=True)
+                    except Exception:
+                        pass
+        except Exception as lock_err:
+            logger.debug(f"[{account_id}] Leftover Chrome cleanup note: {lock_err}")
+
         # If Chrome saved login session to a sub-profile like 'Profile 1' or 'Profile 24', seed Default if Default has no cookies
         try:
             d_cookies = profile_path / "Default" / "Network" / "Cookies"
@@ -1637,6 +1664,10 @@ class AccountManager:
             if self.pre_warmed_pool_enabled and acc.status == "ready":
                 asyncio.create_task(acc.prepare_warm_page())
         except Exception as e:
+            if getattr(acc, "_load_gen", load_gen) != load_gen:
+                # A newer load (e.g. after "Done" on a manual sign-in) already replaced this one - keep its result.
+                logger.info(f"[{account_id}] Ignored the failure of an older load attempt (a newer one took over): {str(e)[:120]}")
+                return acc
             logger.error(f"Failed to launch headless context for '{account_id}': {e}")
             acc.status = "error"
             acc.last_error = str(e)
@@ -1993,7 +2024,7 @@ echo Launching Google Chrome for manual browsing...
             logger.error(f"[{clean_id}] Failed to backup portable session: {e}")
             return {"success": False, "error": str(e)}
 
-    async def restore_portable_session(self, account_id: str) -> Dict[str, Any]:
+    async def restore_portable_session(self, account_id: str, force: bool = False) -> Dict[str, Any]:
         """
         Restores decrypted session cookies & storage from portable_session.json into the browser context.
         Re-encrypts cookies under the current Windows installation's DPAPI key.
@@ -2016,6 +2047,17 @@ echo Launching Google Chrome for manual browsing...
             cookies = state.get("cookies", [])
             if not cookies:
                 return {"success": False, "error": "No cookies found in portable_session.json"}
+
+            try:
+                live_auth_cnt = await context_google_auth_count(acc.context)
+            except Exception:
+                live_auth_cnt = 0
+            if live_auth_cnt >= 2 and not force:
+                # The browser has its own (newer) Google cookies. The backup can only be older, and replaying
+                # old rotated tokens over them gets the account signed out by Google.
+                msg = f"Browser of '{clean_id}' already has Google login cookies; the older backup was not restored."
+                logger.info(f"[{clean_id}] {msg}")
+                return {"success": False, "error": msg, "skipped": True}
 
             if count_google_auth_cookies(cookies) < 2:
                 # The backup was taken while signed out: restoring it cannot log the account in.
@@ -2103,7 +2145,7 @@ echo Launching Google Chrome for manual browsing...
         """Restores portable sessions for all accounts."""
         results = {}
         for acc_id in list(self.accounts.keys()):
-            results[acc_id] = await self.restore_portable_session(acc_id)
+            results[acc_id] = await self.restore_portable_session(acc_id, force=True)  # explicit dashboard action
         succeeded = sum(1 for r in results.values() if r.get("success"))
         return {
             "total": len(results),

@@ -31,7 +31,6 @@ GROUPS = [
         ("files", "📁 លទ្ធផល", "ឯកសារដែលបានបង្កើត · បើក / លុប"),
         ("output", "📂 បើកថត Output", "បើកថតលទ្ធផលក្នុង Explorer"),
         ("settings", "⚙️ ការកំណត់", "Key · Server · សំឡេង · Google Drive · ថត Output"),
-        ("router", "🔀 Gemini Router", "Dashboard: Live Traffic · គណនី/Profile · Request Log · បើក/បិទ Direct"),
         ("check", "🩺 ពិនិត្យថាប្រើបាន", "សាកអ៊ីនធឺណិត · ffmpeg · GPU · key · Whisper"),
     ]),
 ]

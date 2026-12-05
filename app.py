@@ -255,6 +255,7 @@ BAYON_URL = "https://bayongateway.com/v1/chat/completions"
 OPENAI_BASE_URL = ""
 # ⚡ Gemini Router ក្នុងកម្មវិធី (Direct) — engine របស់ Router ក្នុង process នេះ (gemini_direct.py) · GUI កំណត់ពី QSettings
 # បើក → _custom_url() = DIRECT_URL (ឈ្នះ Base URL) · key ដែលមិនមែន Google (AIza…) → engine · គ្មាន key → DIRECT_KEY
+ROUTER_ENABLED = False  # False = ដកការភ្ជាប់ Gemini Router ចេញពីកម្មវិធី (UI លាក់ · engine មិនបើក)
 ROUTER_DIRECT = False
 ROUTER_DIR = ""
 DIRECT_URL = "direct://gemini-router"  # "url" សញ្ញា → _gateway_post ហៅ gemini_direct ជំនួស HTTP
@@ -631,6 +632,24 @@ def gemini_post(api_key, model, body):
     raise RuntimeError(f"Key ទាំង {len(order)} មានបញ្ហា — {last}")
 
 
+_relay_caps = None
+
+
+def relay_hears_audio():
+    """Relay មាន key Google/Bayon (ស្តាប់សំឡេងបាន) ឬទេ — សួរ /health ម្តង · Relay ចាស់ (គ្មានលេខ) → True ដូចមុន"""
+    global _relay_caps
+    if _relay_caps is None:
+        try:
+            req = urllib.request.Request(f"{RELAY_URL}/health", headers={"User-Agent": "AITeam1 (Windows)"})
+            with urllib.request.urlopen(req, timeout=15) as resp:
+                _relay_caps = json.loads(resp.read().decode("utf-8"))
+        except Exception:
+            return True  # សាកម្តងទៀតលើកក្រោយ
+    if "openai" not in _relay_caps:
+        return True
+    return (_relay_caps.get("google", 0) + _relay_caps.get("bayon", 0)) > 0
+
+
 def hears_audio(api_key):
     """True = key ទាំងអស់ទៅកាន់ server ដែលស្តាប់សំឡេងបាន (Google / Bayon / Relay)។
     Server ផ្ទាល់ខ្លួន (Gemini Router តាម Chrome) ទទួលសំឡេងតែមិនបាន upload ទៅ Gemini (សាក: "NO AUDIO")"""
@@ -638,6 +657,8 @@ def hears_audio(api_key):
         if _custom_url() and not k.startswith("AIza") and not k.startswith("bayon_sk_") \
                 and not (k.upper().startswith("AT1-") and RELAY_URL):
             return False
+        if k.upper().startswith("AT1-") and RELAY_URL and not relay_hears_audio():
+            return False  # Relay មានតែ key OpenAI → Whisper + បកប្រែអត្ថបទ
         if is_openai_key(k):  # model chat OpenAI មិនទទួលសំឡេង (input_audio) → Whisper + បកប្រែអត្ថបទ
             return False
     return True
