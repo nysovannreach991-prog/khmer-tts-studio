@@ -17,7 +17,7 @@ EXCLUDE_DIRS = {"outputs", "__pycache__", ".git", ".update_pending", ".cache", "
 EXCLUDE_FILES = {"manifest.json", "gui_error.log",
                  "license_admin.py", "license_admin.bat",
                  "publish.py", "publish_update.bat",
-                 "make_tutorial_audio.py", "audio.json",  # ឧបករណ៍បង្កើតសំឡេងមេរៀន (ម្ចាស់)
+                 "make_tutorial_audio.py", "audio.json", "license_bot.py", "license_bot.bat",  # ឧបករណ៍បង្កើតសំឡេងមេរៀន (ម្ចាស់)
                  "build_installer.py", "build_installer.bat"}  # ឧបករណ៍ម្ចាស់ — មិនផ្តល់ឱ្យមិត្តភក្តិ
 ROUTER_DIR = "gemini_router"
 ROUTER_FILES = {"engine.py", "telemetry_db.py", "captcha_solver.py", "login_chrome.py", "manual_chrome.py", "requirements.txt"}

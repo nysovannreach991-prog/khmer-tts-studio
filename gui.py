@@ -1,4 +1,4 @@
-"""AI Team #1 — កម្មវិធី GUI (PyQt5)
+"""Mr.Reach Dubber Ultimate — កម្មវិធី GUI (PyQt5)
 
 ប្រើ engine ដដែលនឹងកំណែ web: edge-tts / Gemini TTS, SRT → សំឡេង/វីដេអូ,
 សំឡេង → SRT (បកប្រែ + ចាប់ភេទ), Merge វីដេអូ, Mute វីដេអូ។
@@ -330,17 +330,21 @@ class OverlayConfirmDialog(QDialog):
         super().done(result)
 
 
+ADMIN_TG = "sovanreachny"  # Telegram របស់ Admin (ជំនួយ / សួរព័ត៌មាន)
+BUY_BOT = "Reachcashier_bot"  # Telegram bot លក់ License (license_bot.py របស់ម្ចាស់)
+
+
 class ActivationDialog(QDialog):
     """បញ្ចូល License key — បង្ហាញពេលបើកកម្មវិធីបើមិនទាន់មាន key ត្រឹមត្រូវ"""
 
     def __init__(self, parent=None, error=""):
         super().__init__(parent)
-        self.setWindowTitle("Mr. Reach Dubber Ultra — License")
+        self.setWindowTitle("Mr.Reach Dubber Ultimate — License")
         self.setMinimumWidth(620)
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 20, 22, 18)
         lay.setSpacing(10)
-        title = QLabel("🔑 បើកដំណើរការ Mr. Reach Dubber Ultra")
+        title = QLabel("🔑 បើកដំណើរការ Mr.Reach Dubber Ultimate")
         title.setStyleSheet("font-size:15pt; font-weight:bold")
         lay.addWidget(title)
         intro = QLabel("កម្មវិធីនេះត្រូវការ License key។ ផ្ញើ <b>Machine code</b> ខាងក្រោមទៅម្ចាស់កម្មវិធី "
@@ -377,6 +381,17 @@ class ActivationDialog(QDialog):
         lay.addWidget(self.error)
 
         buttons = QHBoxLayout()
+        buy = QPushButton("🛒 ទិញ License (Telegram)")
+        buy.setMinimumHeight(42)
+        buy.setToolTip("Copy Machine code ហើយបើក Telegram bot — ជ្រើសកញ្ចប់ · Paste Machine code · បង់តាម ABA → ទទួល key ភ្លាម")
+        buy.clicked.connect(lambda: (QApplication.clipboard().setText(code.text()),
+                                     __import__("webbrowser").open(f"https://t.me/{BUY_BOT}")))
+        buttons.addWidget(buy)
+        ask = QPushButton("💬 ទាក់ទង Admin")
+        ask.setMinimumHeight(42)
+        ask.setToolTip(f"បើក Telegram របស់ Admin (@{ADMIN_TG})")
+        ask.clicked.connect(lambda: __import__("webbrowser").open(f"https://t.me/{ADMIN_TG}"))
+        buttons.addWidget(ask)
         buttons.addStretch()
         quit_btn = QPushButton("ចាកចេញ")
         quit_btn.clicked.connect(self.reject)
@@ -438,7 +453,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         version = updater.local_version()
-        self.setWindowTitle("Mr. Reach Dubber Ultra" + (f"  v{version}" if version != "0" else ""))
+        self.setWindowTitle("Mr.Reach Dubber Ultimate" + (f"  v{version}" if version != "0" else ""))
         self.resize(*DESIGN_SIZE)
         self.settings = QSettings("KhmerTTS", "Studio")
         self.edge_voices = list(FALLBACK_EDGE_VOICES)
@@ -1302,7 +1317,7 @@ class MainWindow(QMainWindow):
         m["on"] = QCheckBox("បង្ហាញឈ្មោះរបស់យើងរំកិលលើវីដេអូ (ការពារការលួចវីដេអូ)")
         form.addRow(m["on"])
         m["text"] = QLineEdit()
-        m["text"].setPlaceholderText("ឧ. AI Team #1")
+        m["text"].setPlaceholderText("ឧ. Mr.Reach Dubber Ultimate")
         form.addRow("អក្សរ", m["text"])
         m["font"] = QFontComboBox()
         m["font"].setCurrentFont(QFont("Kantumruy Pro"))
@@ -4354,7 +4369,7 @@ class MainWindow(QMainWindow):
         titles = QVBoxLayout()
         titles.setSpacing(0)
         title_row = QHBoxLayout()
-        title = QLabel("Mr. Reach Dubber Ultra")
+        title = QLabel("Mr.Reach Dubber Ultimate")
         title.setObjectName("appTitle")
         self.app_title = title
         title_row.addWidget(title)
@@ -5171,7 +5186,7 @@ class MainWindow(QMainWindow):
     def _about(self):
         box = QMessageBox(self)
         box.setWindowTitle("អំពីកម្មវិធី")
-        text = f"Mr. Reach Dubber Ultra  v{updater.local_version()}\n\nយើងជាធីម AI #1"
+        text = f"Mr.Reach Dubber Ultimate  v{updater.local_version()}"
         change = None
         if licensing.enabled():
             _, info, _ = licensing.status()

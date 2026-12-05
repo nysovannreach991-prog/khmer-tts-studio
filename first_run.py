@@ -52,7 +52,7 @@ class FirstRunDialog(QDialog):
         lay = QVBoxLayout(self)
         lay.setContentsMargins(22, 18, 22, 16)
         lay.setSpacing(10)
-        head = QLabel("🚀 រៀបចំកម្មវិធីសម្រាប់ប្រើលើកដំបូង")
+        head = QLabel("🚀 រៀបចំ Mr.Reach Dubber Ultimate សម្រាប់ប្រើលើកដំបូង")
         head.setStyleSheet("font-size: 15pt; font-weight: bold;")
         lay.addWidget(head)
         self.sub = QLabel("")

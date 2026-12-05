@@ -1,7 +1,7 @@
 @echo off
-title AI Team #1
+title Mr.Reach Dubber Ultimate
 cd /d "%~dp0"
-echo Starting AI Team #1 ... please wait, do not close this window.
+echo Starting Mr.Reach Dubber Ultimate ... please wait, do not close this window.
 echo.
 powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0launcher.ps1"
 if errorlevel 1 pause

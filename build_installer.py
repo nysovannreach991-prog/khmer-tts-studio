@@ -1,4 +1,4 @@
-"""បង្កើតកម្មវិធីដំឡើង AITeam1_Setup_vX.exe សម្រាប់ផ្ញើឱ្យមិត្តភក្តិ — សម្រាប់ម្ចាស់កម្មវិធីប៉ុណ្ណោះ (build_installer.bat)។
+"""បង្កើតកម្មវិធីដំឡើង MrReachDubberUltimate_Setup_vX.exe សម្រាប់ផ្ញើឱ្យមិត្តភក្តិ — សម្រាប់ម្ចាស់កម្មវិធីប៉ុណ្ណោះ (build_installer.bat)។
 
 មិត្តភក្តិ: ចុចពីរដង → Install → រួចរាល់ (គ្មាន admin, ដំឡើង Python + library + ffmpeg ដោយស្វ័យប្រវត្តិ,
 បង្កើត shortcut លើ Desktop)។ បន្ទាប់មក កម្មវិធី Update ខ្លួនឯងពី GitHub រាល់ពេលបើក។
@@ -36,10 +36,10 @@ SETUP = r'-NoProfile -ExecutionPolicy Bypass -File ""{app}\launcher.ps1"" -Setup
 ISS = r"""; បង្កើតដោយ build_installer.py — កុំកែដោយដៃ
 [Setup]
 AppId={app_id}
-AppName=AI Team #1
+AppName=Mr.Reach Dubber Ultimate
 AppVersion={version}
-AppVerName=AI Team #1 v{version}
-AppPublisher=AI Team #1
+AppVerName=Mr.Reach Dubber Ultimate v{version}
+AppPublisher=Mr.Reach Dubber Ultimate
 DefaultDirName={{localappdata}}\AITeam1\app
 DisableDirPage=yes
 DisableProgramGroupPage=yes
@@ -50,7 +50,7 @@ OutputDir={dist}
 OutputBaseFilename={out_name}
 SetupIconFile={app_dir}\icon.ico
 UninstallDisplayIcon={{app}}\icon.ico
-UninstallDisplayName=AI Team #1
+UninstallDisplayName=Mr.Reach Dubber Ultimate
 Compression=lzma2
 SolidCompression=yes
 WizardStyle=modern
@@ -59,19 +59,24 @@ WizardStyle=modern
 Name: "en"; MessagesFile: "compiler:Default.isl"
 
 [Messages]
-WelcomeLabel2=This will install AI Team #1 v{version}.%n%nការដំឡើងនឹងទាញយក Python, library និង ffmpeg ដោយស្វ័យប្រវត្តិ (ត្រូវការអ៊ីនធឺណិត ប្រហែល 5–10 នាទីលើកដំបូង)។%n%nបន្ទាប់ពីនេះ កម្មវិធីនឹង Update ខ្លួនឯងរាល់ពេលបើក។
-FinishedLabel=AI Team #1 is ready. Use the "AI Team #1" icon on your Desktop.%n%nដំឡើងរួចរាល់ — ចុច icon "AI Team #1" លើ Desktop ដើម្បីបើក។
+WelcomeLabel2=This will install Mr.Reach Dubber Ultimate v{version}.%n%nការដំឡើងនឹងទាញយក Python, library និង ffmpeg ដោយស្វ័យប្រវត្តិ (ត្រូវការអ៊ីនធឺណិត ប្រហែល 5–10 នាទីលើកដំបូង)។%n%nបន្ទាប់ពីនេះ កម្មវិធីនឹង Update ខ្លួនឯងរាល់ពេលបើក។
+FinishedLabel=Mr.Reach Dubber Ultimate is ready. Use the "Mr.Reach Dubber Ultimate" icon on your Desktop.%n%nដំឡើងរួចរាល់ — ចុច icon "Mr.Reach Dubber Ultimate" លើ Desktop ដើម្បីបើក។
 
 [Files]
 Source: "{staging}\*"; DestDir: "{{app}}"; Flags: recursesubdirs ignoreversion
 
 [Icons]
-Name: "{{autodesktop}}\AI Team #1"; Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; IconFilename: "{{app}}\icon.ico"; Flags: runminimized
-Name: "{{autoprograms}}\AI Team #1"; Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; IconFilename: "{{app}}\icon.ico"; Flags: runminimized
+Name: "{{autodesktop}}\Mr.Reach Dubber Ultimate"; Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; IconFilename: "{{app}}\icon.ico"; Flags: runminimized
+Name: "{{autoprograms}}\Mr.Reach Dubber Ultimate"; Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; IconFilename: "{{app}}\icon.ico"; Flags: runminimized
 
 [Run]
 Filename: "{ps}"; Parameters: "{setup}"; WorkingDir: "{{app}}"; StatusMsg: "Installing Python, libraries and ffmpeg (first time: about 5-10 minutes)..."; Flags: waituntilterminated
-Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; Description: "Open AI Team #1"; Flags: postinstall nowait skipifsilent runminimized
+Filename: "{ps}"; Parameters: "{quiet}"; WorkingDir: "{{app}}"; Description: "Open Mr.Reach Dubber Ultimate"; Flags: postinstall nowait skipifsilent runminimized
+
+[InstallDelete]
+; ឈ្មោះចាស់ (AI Team #1) — លុប shortcut ចាស់ពេលដំឡើងជាន់លើ
+Type: files; Name: "{{autodesktop}}\AI Team #1.lnk"
+Type: files; Name: "{{autoprograms}}\AI Team #1.lnk"
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{{app}}"
@@ -150,7 +155,7 @@ def main():
 
     router = os.path.isfile(os.path.join(STAGING, publish.ROUTER_DIR, "engine.py"))
     print("✓ Gemini Router engine នៅក្នុង Setup" if router else "⚠ Setup នេះគ្មាន engine — python build_installer.py --sync-router")
-    out_name = f"AITeam1_Setup_v{version}"
+    out_name = f"MrReachDubberUltimate_Setup_v{version}"
     os.makedirs(DIST_DIR, exist_ok=True)
     iss = os.path.join(BUILD_DIR, "AITeam1.iss")
     with open(iss, "w", encoding="utf-8-sig") as f:  # BOM → Inno អានជា UTF-8 (អក្សរខ្មែរ)

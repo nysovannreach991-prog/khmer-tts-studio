@@ -1,4 +1,4 @@
-# AI Team #1 launcher - finds Python (or installs a private copy), installs libraries, starts the app.
+# Mr.Reach Dubber Ultimate launcher - finds Python (or installs a private copy), installs libraries, starts the app.
 # Private Python goes to %LOCALAPPDATA%\AITeam1\python (no admin rights, nothing else on the PC changes).
 # Everything is logged to %LOCALAPPDATA%\AITeam1\launcher.log
 # -Quiet : desktop shortcut - no console window; it only appears when setup work is needed
@@ -57,7 +57,7 @@ function Show-Console {
         $script:Hidden = $false
         Set-ConsoleVisible $true
         Disable-QuickEdit
-        Write-Host "=== AI Team #1 ===" -ForegroundColor Yellow
+        Write-Host "=== Mr.Reach Dubber Ultimate ===" -ForegroundColor Yellow
         Write-Host "Please wait and do not close this window."
         Write-Host ""
     }
@@ -66,7 +66,7 @@ function Show-Console {
 function Show-Error($text) {
     try {
         Add-Type -AssemblyName System.Windows.Forms
-        [System.Windows.Forms.MessageBox]::Show("$text`n`nLog: $Log", "AI Team #1",
+        [System.Windows.Forms.MessageBox]::Show("$text`n`nLog: $Log", "Mr.Reach Dubber Ultimate",
             [System.Windows.Forms.MessageBoxButtons]::OK, [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
     } catch {}
 }
@@ -147,7 +147,7 @@ try {
         Set-ConsoleVisible $false
     } else {
         Disable-QuickEdit
-        Write-Host "=== AI Team #1 ===" -ForegroundColor Yellow
+        Write-Host "=== Mr.Reach Dubber Ultimate ===" -ForegroundColor Yellow
         Write-Host "Please wait and do not close this window. First start can take several minutes."
         Write-Host "App folder: $AppDir"
         Write-Host ""
@@ -248,7 +248,7 @@ ffmpeg_setup.download(show)
         exit 0
     }
 
-    Step "Starting AI Team #1 ..."
+    Step "Starting Mr.Reach Dubber Ultimate ..."
     $pyw = Join-Path (Split-Path $py) "pythonw.exe"
     if (-not (Test-Path $pyw)) { $pyw = $py }
     $gui = Join-Path $AppDir "gui.py"
@@ -264,7 +264,7 @@ ffmpeg_setup.download(show)
     Step "Done - this window will close."
     try { Stop-Transcript | Out-Null } catch {}
 } catch {
-    if ($script:Hidden -or $Setup) { Show-Error "AI Team #1 could not start:`n$($_.Exception.Message)" }
+    if ($script:Hidden -or $Setup) { Show-Error "Mr.Reach Dubber Ultimate could not start:`n$($_.Exception.Message)" }
     Write-Host ""
     Write-Host "ERROR: $($_.Exception.Message)" -ForegroundColor Red
     Write-Host "Log file: $Log" -ForegroundColor Yellow
