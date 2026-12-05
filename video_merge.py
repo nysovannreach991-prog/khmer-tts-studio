@@ -24,9 +24,10 @@ def probe_all(paths):
 
 def _encode_workers(enc):
     """ចំនួន ffmpeg ដែល encode ស្របគ្នា — GPU: 3 sessions · libx264 ប្រើ core ទាំងអស់រួចហើយ → 1–2"""
+    lv = os.environ.get("AITEAM1_PERF", "high")  # perf.py: កម្រិតការកំណត់របស់កុំព្យូទ័រ
     if enc == "libx264":
-        return 2 if (os.cpu_count() or 4) >= 12 else 1
-    return 3
+        return 2 if (os.cpu_count() or 4) >= 12 and lv != "low" else 1
+    return {"low": 1, "medium": 2}.get(lv, 3)
 
 
 class _Parallel:

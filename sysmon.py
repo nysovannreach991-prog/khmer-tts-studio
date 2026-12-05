@@ -209,7 +209,8 @@ class SysBar(QWidget):
         self.setMouseTracking(True)
         self.timer = QTimer(self)
         self.timer.timeout.connect(self.update)
-        self.timer.start(1000)
+        self.idle_ms = 3000 if theme.reduced_motion() else 1000
+        self.timer.start(self.idle_ms)
 
     def set_status(self, **kw):
         self.status.update(kw)
@@ -226,7 +227,7 @@ class SysBar(QWidget):
         self._sync_timer()
 
     def _sync_timer(self):
-        self.timer.setInterval(120 if self.download or self.upload else 1000)  # ចលនាលឿនពេលមាន progress
+        self.timer.setInterval((400 if self.idle_ms > 1000 else 120) if self.download or self.upload else self.idle_ms)  # ចលនាលឿនពេលមាន progress
         self.update()
 
     def _paint_download(self, p, r, x_min, frac, text, lab_f, val_f):

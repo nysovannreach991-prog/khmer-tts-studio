@@ -308,7 +308,7 @@ class LogoPage(QWidget):
         else:
             self._sync()  # Logo / Ads ទើបកំណត់ → ធីកបាន
         anim = QPropertyAnimation(self.side, b"pos", self)
-        anim.setDuration(280)
+        anim.setDuration(0 if theme.reduced_motion() else 280)
         anim.setEasingCurve(QEasingCurve.OutCubic)
         anim.setStartValue(self.side.pos())
         anim.setEndValue(shown if on else hidden)

@@ -28,6 +28,8 @@ def fmt_dur(sec):
 
 
 def _fade_in(widget, ms=320):
+    if theme.reduced_motion():
+        return
     effect = QGraphicsOpacityEffect(widget)
     widget.setGraphicsEffect(effect)
     anim = QPropertyAnimation(effect, b"opacity", widget)
@@ -117,7 +119,7 @@ class StepChips(QWidget):
         self._pulse.setLoopCount(-1)
         self._pulse.valueChanged.connect(self._on_pulse)
         self._flow = QTimer(self)
-        self._flow.setInterval(70)
+        self._flow.setInterval(220 if theme.reduced_motion() else 70)
         self._flow.timeout.connect(lambda: [t.advance() for t in self.traces.values()])
         self.sync_skin()
 
@@ -478,6 +480,12 @@ class SimplePage(QWidget):
                             "SenseVoice: លឿនជាង ~3 ដង តែអាចខុសពាក្យខ្លះ")
         self.asr.currentIndexChanged.connect(lambda _: self._sync_engine_note())
         sl.addWidget(self.asr)
+        self.fast = QCheckBox("⚡ ធ្វើលឿន (Fast mode)")
+        self.fast.setToolTip("ធ្វើរឿងឱ្យចប់លឿនជាង — គុណភាពថយបន្តិច\n"
+                             "• ស្តាប់លឿនជាង (Whisper beam 1 · គ្មានកាត NVIDIA: model small)\n"
+                             "• Export preset លឿនបំផុត (ឯកសារវីដេអូធំជាង)\n"
+                             "• រំលង \"ចាប់សំឡេងទូរស័ព្ទ / តិចៗក្រោមភ្លេង\"")
+        sl.addWidget(self.fast)
         self.merge = QCheckBox("🧩 Merge Part ទាំងអស់ជាវីដេអូមួយ")
         self.merge.setChecked(True)
         self.merge.setToolTip("ធីក: Part ទាំងអស់ក្នុង Folder → Merge → វីដេអូមួយ (កាត់ជាផ្នែកបានខាងក្រោម)\n"
@@ -536,10 +544,34 @@ class SimplePage(QWidget):
         self.mute.toggled.connect(lambda _: sync())
         self.novocal.toggled.connect(lambda _: sync())
         # key និង Base URL = ទិន្នន័យ (លាក់) — Admin កែក្នុង window "🔑 API Key" ដាច់ដោយឡែក · អតិថិជនមិនឃើញអ្វីទាំងអស់
+        # 🖥 Spec កុំព្យូទ័រ + កម្រិតការកំណត់ (perf.py) — MainWindow បំពេញ និងភ្ជាប់
+        sl.addWidget(self._label("🖥 Spec កុំព្យូទ័រ / កម្រិតការកំណត់"))
+        self.spec_info = QLabel("")
+        self.spec_info.setObjectName("simpleMuted")
+        self.spec_info.setWordWrap(True)
+        sl.addWidget(self.spec_info)
+        prow = QHBoxLayout()
+        self.perf_level = QComboBox()
+        self.perf_level.setToolTip("Low: គ្មានចលនាតុបតែង · Whisper small (គ្មាន NVIDIA) · Export លឿន — សម្រាប់ CPU ≤ 4 thread ឬ RAM ≤ 8 GB\n"
+                                   "Medium: ចលនាពេញ · Whisper turbo ស្តាប់លឿន · Encode ស្របគ្នា 2\n"
+                                   "High: គុណភាពពេញ · Encode ស្របគ្នា 3 — សម្រាប់ NVIDIA ≥ 6 GB · CPU ≥ 8 thread · RAM ≥ 16 GB\n"
+                                   "ចលនា UI ប្តូរពេញលេញក្រោយបើកកម្មវិធីឡើងវិញ")
+        prow.addWidget(self.perf_level, 1)
+        self.btn_spec = QPushButton("↻")
+        self.btn_spec.setFixedWidth(34)
+        self.btn_spec.setToolTip("ពិនិត្យ Spec កុំព្យូទ័រម្តងទៀត")
+        prow.addWidget(self.btn_spec)
+        sl.addLayout(prow)
         self.btn_api = QPushButton("🔑 API Key (Admin)…")
         self.btn_api.setCursor(Qt.PointingHandCursor)
         self.btn_api.setToolTip("បើក window ដាក់ API key សម្រាប់បកប្រែ — សម្រាប់ Admin ប៉ុណ្ណោះ")
         sl.addWidget(self.btn_api)
+        self.btn_as_client = QPushButton("👁 មើលជា Client")
+        self.btn_as_client.setCursor(Qt.PointingHandCursor)
+        self.btn_as_client.setToolTip("Admin: មើលកម្មវិធីដូចដែល Client ឃើញ (គ្មានកន្លែង API Key · បកប្រែតាម Relay)\n"
+                                      "ចុចម្តងទៀតដើម្បីត្រឡប់ជា Admin · បិទកម្មវិធី = ត្រឡប់ជា Admin វិញ")
+        self.btn_as_client.hide()
+        sl.addWidget(self.btn_as_client)
         self.key = QLineEdit()
         self.key.setEchoMode(QLineEdit.Password)
         self.key.setPlaceholderText("bayon_sk_... · AIza... (Gemini) · sk-... (OpenAI/ChatGPT) — ច្រើន key បំបែកដោយ ,")
@@ -712,7 +744,7 @@ class SimplePage(QWidget):
             self.side.show()
             self.side.raise_()
         anim = QPropertyAnimation(self.side, b"pos", self)
-        anim.setDuration(280)
+        anim.setDuration(0 if theme.reduced_motion() else 280)
         anim.setEasingCurve(QEasingCurve.OutCubic)
         anim.setStartValue(self.side.pos())
         anim.setEndValue(shown if on else hidden)
@@ -796,7 +828,8 @@ class SimplePage(QWidget):
             if tries < 20:
                 QTimer.singleShot(150, lambda: self.boot(tries + 1))
             return
-        vector_fx.BootOverlay(self)
+        if not theme.reduced_motion():
+            vector_fx.BootOverlay(self)
 
     @staticmethod
     def _label(text):

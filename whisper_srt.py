@@ -351,7 +351,12 @@ def _transcribe(media, out_srt, model_name, lang, device):
         print(json.dumps(msg, ensure_ascii=False), flush=True)
 
     say(phase="load", device=device)
-    model = WhisperModel(model_name, device=device, compute_type=_compute_type(device), download_root=MODEL_DIR)
+    cores = os.cpu_count() or 4
+    threads = cores if cores <= 8 else cores // 2  # លំនាំដើមរបស់ ctranslate2 = 4 → CPU ច្រើន core ទំនេរ
+    model = WhisperModel(model_name, device=device, compute_type=_compute_type(device), download_root=MODEL_DIR,
+                         cpu_threads=threads if device == "cpu" else 0)
+    if os.environ.get("AITEAM1_FAST") == "1" or device == "cpu" and os.environ.get("AITEAM1_PERF") in ("low", "medium"):  # beam 1 លឿនជាង ~2 ដង (High = beam 5)
+        ASR_OPTS["beam_size"] = 1
     say(phase="listen", device=device)
     audio = _load_audio(media)
     prompt = "以下是普通话的句子。" if lang == "zh" else None  # ចិនអក្សរសាមញ្ញ

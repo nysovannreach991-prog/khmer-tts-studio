@@ -31,11 +31,12 @@ GROUPS = [
         ("files", "📁 លទ្ធផល", "ឯកសារដែលបានបង្កើត · បើក / លុប"),
         ("output", "📂 បើកថត Output", "បើកថតលទ្ធផលក្នុង Explorer"),
         ("settings", "⚙️ ការកំណត់", "Key · Server · សំឡេង · Google Drive · ថត Output"),
+        ("tutorial", "📖 មេរៀន (Tutorial)", "បង្ហាញរបៀបប្រើម្តងមួយជំហាន ជាភាសាខ្មែរ"),
         ("check", "🩺 ពិនិត្យថាប្រើបាន", "សាកអ៊ីនធឺណិត · ffmpeg · GPU · key · Whisper"),
     ]),
 ]
 LABELS = {k: label for _, _, items in GROUPS for k, label, _ in items}
-ACTIONS = ("output", "check", "settings", "router")  # សកម្មភាព (មិនមែនទំព័រ) → មិន checked
+ACTIONS = ("output", "check", "settings", "router", "tutorial")  # សកម្មភាព (មិនមែនទំព័រ) → មិន checked
 
 
 class SideNav(QFrame):

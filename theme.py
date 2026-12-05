@@ -311,6 +311,8 @@ def apply(qt_app, new_mode="hud"):
 # ---------------------------------------------------------------- ផលប៉ះពាល់ HUD (glow · ជ្រុង bracket · ចំណុចភ្លឹបភ្លែត)
 def reduced_motion():
     """Windows: Settings → Accessibility → Visual effects → Animation effects = Off → កុំដំណើរការចលនាតុបតែង"""
+    if os.environ.get("AITEAM1_LOW_SPEC") == "1":  # PC ខ្សោយ (perf.py) → គ្មានចលនាតុបតែង
+        return True
     try:
         import ctypes
         on = ctypes.c_int(1)
@@ -322,6 +324,8 @@ def reduced_motion():
 
 def glow(widget, color=None, blur=18):
     """ពន្លឺ neon ជុំវិញ widget (កុំប្រើលើ widget ក្នុងទំព័រដែលមាន graphics effect ផ្សេង — effect មួយក្នុងមួយ widget)"""
+    if os.environ.get("AITEAM1_LOW_SPEC") == "1":  # ស្រមោល/ពន្លឺ គូរឡើងវិញរាល់ពេល → ធ្ងន់លើ PC ខ្សោយ
+        return None
     fx = QGraphicsDropShadowEffect(widget)
     fx.setOffset(0, 0)
     fx.setBlurRadius(blur)

@@ -328,7 +328,7 @@ class ProcessBoard(QWidget):
         self.hits = []
         self.slot_rect = QRectF()
         self.timer = QTimer(self)
-        self.timer.setInterval(55)
+        self.timer.setInterval(220 if theme.reduced_motion() else 55)
         self.timer.timeout.connect(self._tick)
 
     def _tick(self):

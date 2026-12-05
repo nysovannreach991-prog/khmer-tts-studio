@@ -23,6 +23,8 @@ import voice_gender
 import whisper_srt
 
 WHISPER_MODEL = "large-v3-turbo"  # GPU: លឿន និងច្បាស់ជាង SenseVoice (ពាក្យខ្លីៗ មិនបាត់)
+import perf  # noqa: E402
+
 ROUTER_WORKERS = 4  # Server ផ្ទាល់ខ្លួន (Router តាម Chrome): សំណើស្របគ្នា ≤ ចំនួនគណនី Gemini (4–5)
 
 # លំដាប់: SRT + បកប្រែមុន រួចទើប Merge (បកប្រែបរាជ័យ → មិនខាតពេល Merge)
@@ -317,7 +319,9 @@ class Pipeline:
                 st["notes"].append("Server ផ្ទាល់ខ្លួនមិនស្តាប់សំឡេង — ប្រើ Whisper ស្តាប់ជំនួស")
             self._set(i, "asr", 0, "កំពុងបើក model ស្តាប់...")
             if o["engine"] in ("whisper", "gemini", "gemini_only"):  # process ដាច់ដោយឡែក → ចប់ហើយ VRAM ទំនេរវិញ
-                job = whisper_srt.start_job(asr_src, out, WHISPER_MODEL, o["lang"], o.get("gpu", True))
+                # PC ខ្សោយគ្មានកាត NVIDIA: turbo លើ CPU យឺតជាងវីដេអូច្រើនដង → small
+                wmodel = "small" if (perf.low_spec() or perf.fast()) and not whisper_srt.has_nvidia() else WHISPER_MODEL
+                job = whisper_srt.start_job(asr_src, out, wmodel, o["lang"], o.get("gpu", True))
             else:
                 job = funasr_srt.start_job(asr_src, out, o["engine"], o["lang"])
 
@@ -426,10 +430,11 @@ class Pipeline:
             count[0] += 1
             self._set(i, "translate", 100 * count[0] / total, f"កំពុងបកប្រែ {count[0]}/{total} ដុំ")
         self._set(i, "translate", 0, f"កំពុងបកប្រែ {len(cues)} បន្ទាត់...")
-        from app import hears_audio
+        from app import _custom_url, hears_audio
         # Server ផ្ទាល់ខ្លួន (Router តាម Chrome, គណនី 4–5) ឆ្លើយ 15វិ–5នាទី ក្នុងមួយសំណើ — ផ្ញើ 8 ស្របគ្នា
         # → ជួររង់ចាំវែង ហើយ timeout (សាក: 1390 បន្ទាត់ ជាប់ 35 នាទី រួចបរាជ័យ) → កាត់បន្ថយ
-        workers = transcribe.WORKERS if hears_audio(o["key"]) else ROUTER_WORKERS
+        # OpenAI / Relay (គ្មាន Server ផ្ទាល់ខ្លួន) ឆ្លើយលឿន → ស្របគ្នាពេញ
+        workers = transcribe.WORKERS if hears_audio(o["key"]) or not _custom_url() else ROUTER_WORKERS
         texts = transcribe.translate_lines([c["text"] for c in cues], "km", o["key"], o["model"], gemini_post,
                                            on_batch=batch_done, workers=workers, title=self.state[i]["name"])
         return [dict(c, original=c["text"], text=t, gender=c.get("gender")) for c, t in zip(cues, texts)]

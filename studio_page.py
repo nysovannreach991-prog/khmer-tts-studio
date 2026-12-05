@@ -778,6 +778,8 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
         src = getattr(getattr(self.host, "simple_page", None), "model", None)
         if src is None:
             return
+        # Client: Admin ជាអ្នកកំណត់ model (ក្នុង Relay) → មិនបង្ហាញបញ្ជី model / តម្លៃ
+        self.model.setVisible(not getattr(self.host, "_client_mode", lambda: False)())
         cur = self.model.currentData() or src.currentData()
         self.model.clear()
         for k in range(src.count()):
@@ -1378,7 +1380,8 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
         def on_batch():
             count[0] += 1
             self.ui.emit(lambda n=count[0]: self.say(f"🪄 កំពុងបកប្រែ {n}/{total} ដុំ"))
-        workers = transcribe.WORKERS if self.backend.hears_audio(key) else auto_pipeline.ROUTER_WORKERS
+        workers = (transcribe.WORKERS if self.backend.hears_audio(key) or not self.backend._custom_url()
+                   else auto_pipeline.ROUTER_WORKERS)
         self.say(f"🪄 កំពុងបកប្រែ {len(src)} បន្ទាត់...")
 
         def done(texts):

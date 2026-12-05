@@ -82,13 +82,13 @@ def c_whisper():
 
 def c_edge(voice):
     def run():
-        for attempt in range(2):  # Microsoft ម្តងម្កាល "No audio" មួយភ្លែត → សាកម្តងទៀតមុននឹងថាខូច
+        for attempt in range(4):  # Microsoft ម្តងម្កាល "No audio" មួយភ្លែត → សាកម្តងទៀតមុននឹងថាខូច
             t = time.time()
             try:
                 mp3 = backend.edge_audio(f"សួស្តី {random.randint(1000, 9999)}", voice)  # លេខចៃដន្យ → មិនប្រើ cache
                 return f"{voice.split('-')[-1].replace('Neural', '')} · {len(mp3) // 1024} KB · {time.time() - t:.1f}s"
             except RuntimeError:
-                if attempt:
+                if attempt == 3:
                     raise
                 time.sleep(2)
     return run

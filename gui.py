@@ -53,6 +53,9 @@ import sysmon
 import setup_check
 import health_check
 import gemini_direct
+import perf
+import first_run
+import tutorial
 import gdrive
 
 OUTPUT_DIR = backend.OUTPUT_DIR          # ថតលទ្ធផល — អ្នកប្រើអាចប្តូរបាន (set_output_dir)
@@ -548,7 +551,7 @@ class MainWindow(QMainWindow):
         if ffmpeg_setup.available():
             threading.Thread(target=overlay.pick_encoder, daemon=True).start()  # រក GPU encoder ជាមុន
         QTimer.singleShot(2000, self._check_revoked)
-        QTimer.singleShot(1200, self._first_setup)  # កុំព្យូទ័រថ្មី → ពិនិត្យ/ដំឡើងអ្វីៗដែលខ្វះ (ម្តងគត់)
+        QTimer.singleShot(1200, self._first_run)  # កុំព្យូទ័រថ្មី → ពិនិត្យ/ដំឡើងអ្វីៗដែលខ្វះ (ម្តងគត់)
         QTimer.singleShot(1000, self._fix_edge_version)
         QTimer.singleShot(3000, lambda: self.check_update(silent=True))  # ពិនិត្យ Update ស្ងាត់ៗ
         self._update_timer = QTimer(self)  # បើកកម្មវិធីយូរ → ពិនិត្យរៀងរាល់ 1 ម៉ោង
@@ -2661,7 +2664,7 @@ class MainWindow(QMainWindow):
     def gemini_key(self):
         """Gemini (AIza...) ឬ Bayon Gateway (bayon_sk_...) — key ច្រើនបំបែកដោយ "," (app.gemini_post ប្តូរពេលមានបញ្ហា)"""
         if self._client_mode():  # អតិថិជន: គ្មាន key ផ្ទាល់ខ្លួន — License → Relay (key របស់ Admin)
-            return licensing.saved_key()
+            return self._preview_license or licensing.saved_key()
         own = backend.join_keys(self.api_key.text()) or os.environ.get("GEMINI_API_KEY", "")
         if not own and backend.ROUTER_DIRECT:  # Router ក្នុងកម្មវិធី — មិនត្រូវការ key → key និម្មិត
             return backend.DIRECT_KEY
@@ -2684,10 +2687,52 @@ class MainWindow(QMainWindow):
         self.key_info.setText(text)
         self.key_info.setVisible(True)
 
-    @staticmethod
-    def _client_mode():
+    _as_client = False     # Admin កំពុង "មើលជា Client" (វគ្គនេះប៉ុណ្ណោះ — មិនរក្សាទុក)
+    _preview_license = ""  # License បណ្តោះអាសន្នសម្រាប់មើលជា Client (ក្នុង memory ប៉ុណ្ណោះ)
+
+    def _client_mode(self):
         """កុំព្យូទ័រអតិថិជន (មាន License · មិនមែនម្ចាស់) ហើយមាន Relay → Admin ជាអ្នកផ្តល់ key"""
-        return bool(backend.RELAY_URL) and licensing.enabled() and not licensing.is_owner()
+        return bool(backend.RELAY_URL) and licensing.enabled() and (self._as_client or not licensing.is_owner())
+
+    def _toggle_client_view(self):
+        """👁 Admin មើលជា Client ↔ ត្រឡប់ជា Admin — ប្តូរតែការបង្ហាញ និងផ្លូវបកប្រែ (ការកំណត់ដែលរក្សាទុកមិនប៉ះ)"""
+        if not licensing.is_owner():
+            return
+        sp = self.simple_page
+        if not self._as_client and not self._preview_license:
+            try:  # License បណ្តោះអាសន្ន ដើម្បីឱ្យការបកប្រែទៅ Relay ដូច Client ពិត
+                with open(licensing.PRIVATE_FILE, encoding="utf-8") as f:
+                    self._preview_license = licensing.make_key(bytes.fromhex(f.read().strip()), "admin-preview")
+            except (OSError, ValueError) as e:
+                return QMessageBox.warning(self, "មើលជា Client", f"បង្កើត License សាកល្បងមិនបាន: {e}")
+        self._as_client = not self._as_client
+        backend.OPENAI_BASE_URL = "" if self._as_client else self.settings.value("openai_base_url", "")
+        sp.btn_api.setVisible(not self._as_client)
+        sp.btn_as_client.setText("↩ ត្រឡប់ជា Admin" if self._as_client else "👁 មើលជា Client")
+        self._sync_model_combos()
+        self._simple_key_state()
+        self.studio_page._sync_models()
+
+    def _perf_fill(self, refresh=False):
+        """🖥 Spec កុំព្យូទ័រ + កម្រិតដែលណែនាំ (Auto = តាម Spec)"""
+        sp = self.simple_page
+        spec = perf.spec(refresh)
+        rec = perf.recommend(spec)
+        saved = self.settings.value("perf_level", "auto")
+        sp.perf_level.blockSignals(True)
+        sp.perf_level.clear()
+        sp.perf_level.addItem(f"Auto — ណែនាំ: {perf.LABELS[rec]}", "auto")
+        for lv, hint in (("low", "PC ខ្សោយ · លឿនបំផុត"), ("medium", "មធ្យម"), ("high", "PC ខ្លាំង · គុណភាពពេញ")):
+            sp.perf_level.addItem(f"{perf.LABELS[lv]} — {hint}" + (" ★" if lv == rec else ""), lv)
+        sp.perf_level.setCurrentIndex(max(0, sp.perf_level.findData(saved)))
+        sp.perf_level.blockSignals(False)
+        now = perf.apply(saved)
+        sp.spec_info.setText(perf.describe(spec) + f"\nណែនាំ: {perf.LABELS[rec]} · កំពុងប្រើ: {perf.LABELS[now]}")
+
+    def _perf_changed(self, _=None):
+        mode = self.simple_page.perf_level.currentData() or "auto"
+        self.settings.setValue("perf_level", mode)
+        self._perf_fill()
 
     def _api_key_window(self):
         """🔑 window ដាច់ដោយឡែកសម្រាប់ Admin: key បកប្រែ (មួយបន្ទាត់មួយ) + Server ផ្ទាល់ខ្លួន"""
@@ -2911,10 +2956,37 @@ class MainWindow(QMainWindow):
 
     # ================= 🛠 រៀបចំកុំព្យូទ័រពេលបើកលើកដំបូង =================
 
+    def _first_run(self):
+        """🚀 បើកលើកដំបូង: window ពិនិត្យឯកសារ → ដំឡើង → Health check (ប្រើបានតែពេល OK) → មេរៀនសម្រាប់ Client"""
+        if self.settings.value("first_run_ok", "") == first_run.VERSION:
+            self._first_setup()  # លើកក្រោយៗ: ពិនិត្យស្ងាត់ៗ ដំឡើងតែអ្វីដែលខ្វះ
+            return self._maybe_tutorial()
+        sp = self.simple_page
+        asr, novocal = sp.asr.currentData(), sp.novocal.isChecked() or (sp.clean_voice.isChecked() and not perf.fast())
+        keys, voice = backend.parse_keys(self.gemini_key()), sp.voice.currentData()  # អានក្នុង thread UI
+        dlg = first_run.FirstRunDialog(
+            self, asr, novocal, lambda: health_check.build(keys, voice, None, OUTPUT_DIR),
+            owner=licensing.is_owner(), on_progress=lambda f: self.sysbar.set_download(f, "🚀 កំពុងរៀបចំកម្មវិធី"))
+        dlg.setStyleSheet(sp.styleSheet())
+        self._file_log("first run: setup window")
+        if dlg.exec_() != QDialog.Accepted:
+            self._file_log("first run: not finished → exit")
+            return self.close()
+        self.settings.setValue("first_run_ok", first_run.VERSION)
+        self._file_log("first run: ok")
+        self._gpu_check()  # ffmpeg / CUDA ទើបមាន → រក encoder ឡើងវិញ
+        self._ov_timer.start(50)
+        self._maybe_tutorial()
+
+    def _maybe_tutorial(self):
+        """Client ចូលលើកដំបូង → មេរៀន overlay (Admin: ម៉ឺនុយ 📖 មេរៀន)"""
+        if self._client_mode() and not tutorial.done():
+            QTimer.singleShot(700, lambda: tutorial.start(self))
+
     def _first_setup(self):
         """ពិនិត្យនៅខាងក្រោយ (nvidia-smi ចំណាយពេល) → ខ្វះអ្វី = បង្ហាញបញ្ជី ហើយដំឡើងម្តងមួយៗ"""
         sp = self.simple_page
-        asr, novocal = sp.asr.currentData(), sp.novocal.isChecked() or sp.clean_voice.isChecked()
+        asr, novocal = sp.asr.currentData(), sp.novocal.isChecked() or (sp.clean_voice.isChecked() and not perf.fast())
         worker = Worker(lambda: setup_check.plan(asr, novocal))
         worker.done.connect(self._setup_show)
         worker.failed.connect(lambda e: (self._file_log(f"setup check: {e[-200:]}"), self.offer_ffmpeg(startup=True)))
@@ -4398,6 +4470,8 @@ class MainWindow(QMainWindow):
             return open_path(OUTPUT_DIR)
         if key == "check":
             return self._health_check()
+        if key == "tutorial":
+            return tutorial.start(self)
         if key in ("auto", "settings", "router"):
             sp = self.simple_page
             self._go_page(sp)
@@ -4557,7 +4631,15 @@ class MainWindow(QMainWindow):
         sp.router_direct.toggled.connect(lambda on: sp.router_on.isChecked() != on and sp.router_on.setChecked(on))
         sp.btn_router_cfg.clicked.connect(self._router_settings)
         sp.btn_api.clicked.connect(self._api_key_window)
+        self._perf_fill()
+        sp.perf_level.currentIndexChanged.connect(self._perf_changed)
+        sp.fast.setChecked(s.value("fast_mode", "false") in (True, "true"))
+        perf.set_fast(sp.fast.isChecked())
+        sp.fast.toggled.connect(lambda on: (s.setValue("fast_mode", on), perf.set_fast(on)))
+        sp.btn_spec.clicked.connect(lambda: self._perf_fill(refresh=True))
         sp.btn_api.setVisible(not self._client_mode())
+        sp.btn_as_client.setVisible(bool(backend.RELAY_URL) and licensing.enabled() and licensing.is_owner())
+        sp.btn_as_client.clicked.connect(self._toggle_client_view)
         # Dashboard បត់/លា — រក្សាទុក
         sp.router_panel.set_collapsed(s.value("router_panel_collapsed", "false") in (True, "true"), emit=False)
         sp.router_panel.collapsed_changed.connect(lambda on: s.setValue("router_panel_collapsed", on))
@@ -4789,7 +4871,7 @@ class MainWindow(QMainWindow):
             return self._simple_install(lambda on_line: whisper_mod.pip_install(funasr_mod.PACKAGES, on_line),
                                         "SenseVoice", self._simple_start)
         novocal = sp.novocal.isChecked()
-        if (novocal or sp.clean_voice.isChecked()) and not vocal_remove.installed():
+        if (novocal or (sp.clean_voice.isChecked() and not perf.fast())) and not vocal_remove.installed():
             if QMessageBox.question(self, "ដំឡើងមុខងារលុបការនិយាយ",
                                     "លុបសំឡេងនិយាយ (រក្សាភ្លេង) ត្រូវដំឡើង Demucs ម្តង (~100 MB)។\n\n"
                                     "ដំឡើងឥឡូវនេះ?") != QMessageBox.Yes:
@@ -4831,7 +4913,7 @@ class MainWindow(QMainWindow):
         opts = {"key": key, "model": model, "engine": asr, "gpu": True, "lang": sp.lang.currentData(),
                 "dub": dub, "dub_setup": backend._dub_setup, "safe_name": backend.safe_name, "out_dir": day_dir,
                 "orig_volume": 1.0 if novocal else 0.0 if sp.mute.isChecked() else self.orig_volume.value() / 100,
-                "novocal": novocal, "clean_voice": sp.clean_voice.isChecked(), "merge": sp.merge.isChecked(),
+                "novocal": novocal, "clean_voice": (sp.clean_voice.isChecked() and not perf.fast()), "merge": sp.merge.isChecked(),
                 "duck": sp.duck.currentIndex() if novocal or not sp.mute.isChecked() else 0,
                 "part_sec": part_sec, "overlays": overlays, "ads": ads,
                 # Upload វីដេអូពេញ → ត្រូវការ _full.mp4 ពេលកាត់ជាផ្នែក
@@ -5354,6 +5436,8 @@ def main():
     except Exception:  # noqa: BLE001
         pass
     qt_app = QApplication(sys.argv)
+    perf.ui_first()  # UI មានអាទិភាពលើ ffmpeg / Whisper → មិនគាំងពេល CPU ពេញ
+    perf.apply(QSettings("KhmerTTS", "Studio").value("perf_level", "auto"))  # មុនបង្កើត UI (ចលនា)
     i18n.install(qt_app)  # English version (ភាសា = en) — បកប្រែអក្សរ UI ពេលបង្ហាញ
     icon = os.path.join(backend.BASE_DIR, "icon.ico")
     if os.path.isfile(icon):

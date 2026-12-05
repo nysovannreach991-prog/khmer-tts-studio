@@ -1409,5 +1409,22 @@
 "បើក window ដាក់ API key សម្រាប់បកប្រែ — សម្រាប់ Admin ប៉ុណ្ណោះ": "Open the translation API key window — Admin only",
 "key សម្រាប់បកប្រែ — មួយបន្ទាត់មួយ key (ប្រើ key ទី 1 មុន · មានបញ្ហា → key បន្ទាប់)": "Translation keys — one per line (key 1 is used first · on a problem → next key)",
 "Server ផ្ទាល់ខ្លួន (Base URL · ទុកទទេ = OpenAI / Bayon / Google)": "Own server (Base URL · empty = OpenAI / Bayon / Google)",
-"ℹ key នេះប្រើតែលើកុំព្យូទ័រនេះ។ អតិថិជនបកប្រែតាម Relay — key របស់អតិថិជនដាក់ក្នុង Cloudflare (API_KEYS)។": "ℹ This key is used on this PC only. Clients translate through the Relay — their key is set in Cloudflare (API_KEYS)."
+"ℹ key នេះប្រើតែលើកុំព្យូទ័រនេះ។ អតិថិជនបកប្រែតាម Relay — key របស់អតិថិជនដាក់ក្នុង Cloudflare (API_KEYS)។": "ℹ This key is used on this PC only. Clients translate through the Relay — their key is set in Cloudflare (API_KEYS).",
+"🖥 Spec កុំព្យូទ័រ / កម្រិតការកំណត់": "🖥 PC spec / settings level",
+"ពិនិត្យ Spec កុំព្យូទ័រម្តងទៀត": "Check the PC spec again",
+"Low: គ្មានចលនាតុបតែង · Whisper small (គ្មាន NVIDIA) · Export លឿន — សម្រាប់ CPU ≤ 4 thread ឬ RAM ≤ 8 GB\nMedium: ចលនាពេញ · Whisper turbo ស្តាប់លឿន · Encode ស្របគ្នា 2\nHigh: គុណភាពពេញ · Encode ស្របគ្នា 3 — សម្រាប់ NVIDIA ≥ 6 GB · CPU ≥ 8 thread · RAM ≥ 16 GB\nចលនា UI ប្តូរពេញលេញក្រោយបើកកម្មវិធីឡើងវិញ": "Low: no decorative animation · Whisper small (no NVIDIA) · fast export — for CPU ≤ 4 threads or RAM ≤ 8 GB\nMedium: full animation · Whisper turbo, fast listening · 2 parallel encodes\nHigh: full quality · 3 parallel encodes — for NVIDIA ≥ 6 GB · CPU ≥ 8 threads · RAM ≥ 16 GB\nUI animation changes fully after restarting the app",
+"Auto — ណែនាំ: ": "Auto — recommended: ",
+" — PC ខ្សោយ · លឿនបំផុត": " — weak PC · fastest",
+" — មធ្យម": " — balanced",
+" — PC ខ្លាំង · គុណភាពពេញ": " — strong PC · full quality",
+"គ្មានកាត NVIDIA": "no NVIDIA card",
+"\nណែនាំ: ": "\nRecommended: ",
+" · កំពុងប្រើ: ": " · in use: ",
+"⚡ ធ្វើលឿន (Fast mode)": "⚡ Fast mode",
+"ធ្វើរឿងឱ្យចប់លឿនជាង — គុណភាពថយបន្តិច\n• ស្តាប់លឿនជាង (Whisper beam 1 · គ្មានកាត NVIDIA: model small)\n• Export preset លឿនបំផុត (ឯកសារវីដេអូធំជាង)\n• រំលង \"ចាប់សំឡេងទូរស័ព្ទ / តិចៗក្រោមភ្លេង\"": "Finish stories faster — slightly lower quality\n• Faster listening (Whisper beam 1 · no NVIDIA card: small model)\n• Fastest export preset (larger video files)\n• Skips \"Catch phone / quiet voices under music\"",
+"👁 មើលជា Client": "👁 View as Client",
+"↩ ត្រឡប់ជា Admin": "↩ Back to Admin",
+"មើលជា Client": "View as Client",
+"Admin: មើលកម្មវិធីដូចដែល Client ឃើញ (គ្មានកន្លែង API Key · បកប្រែតាម Relay)\nចុចម្តងទៀតដើម្បីត្រឡប់ជា Admin · បិទកម្មវិធី = ត្រឡប់ជា Admin វិញ": "Admin: see the app as a client sees it (no API key field · translates through the Relay)\nClick again to return to Admin · closing the app also returns to Admin",
+"បង្កើត License សាកល្បងមិនបាន: ": "Could not create the preview licence: "
 }
