@@ -504,7 +504,7 @@ class Pipeline:
                 bg = video_dub.separate_vocals(video, path, job, sub)
             job["folder"], job["parts"] = video_dub.mix_and_split(
                 video, pcm, args["cues"], out_dir, name_base, o["orig_volume"], o["part_sec"], job,
-                o["overlays"], o["ads"], o["keep_full"], bg_audio=bg, duck=o.get("duck", 0))
+                o["overlays"], o["ads"], o["keep_full"], bg_audio=bg, duck=o.get("duck", 0), blur=o.get("blur"))
             if out_dir != o["out_dir"]:  # Folder របស់ Part (EP01/ ឬ EP01_parts/) → លើកឯកសារឡើងមក Folder រឿង
                 job["folder"], job["parts"] = _flatten(o["out_dir"], out_dir, job["folder"], name_base, job["parts"])
 

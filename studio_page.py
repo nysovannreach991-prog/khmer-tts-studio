@@ -138,7 +138,8 @@ class BlurCanvas(QWidget):
 
 
 class BlurDialog(QDialog):
-    def __init__(self, parent, pix, rects, sigma):
+    def __init__(self, parent, pix, rects, sigma, seek=None):
+        """seek = (រយៈពេល វិនាទី, ទីតាំងចាប់ផ្តើម, fn(វិនាទី) → QPixmap) → មានរបាររំកិលរកស៊ុមដែលមានអក្សរ"""
         super().__init__(parent)
         self.setWindowTitle("🌫 Blur text — ព្រិលអក្សរលើវីដេអូ")
         lay = QVBoxLayout(self)
@@ -147,6 +148,29 @@ class BlurDialog(QDialog):
         lay.addWidget(tip)
         self.canvas = BlurCanvas(pix, rects)
         lay.addWidget(self.canvas, 1)
+        if seek:
+            total, start, grab = seek
+            srow = QHBoxLayout()
+            srow.addWidget(QLabel("⏱ រំកិលរកកន្លែងដែលមានអក្សរ"))
+            pos = QSlider(Qt.Horizontal)
+            pos.setRange(0, max(int(total) - 1, 1))
+            pos.setValue(int(start))
+            at = QLabel("")
+            at.setFixedWidth(52)
+            show = lambda v: at.setText(f"{v // 60}:{v % 60:02d}")  # noqa: E731
+            show(pos.value())
+
+            def jump():
+                new = grab(pos.value())
+                if new is not None:
+                    self.canvas.pix = new
+                    self.canvas.update()
+            pos.valueChanged.connect(show)
+            pos.sliderReleased.connect(jump)
+            pos.actionTriggered.connect(lambda _: QTimer.singleShot(0, lambda: None if pos.isSliderDown() else jump()))
+            srow.addWidget(pos, 1)
+            srow.addWidget(at)
+            lay.addLayout(srow)
         row = QHBoxLayout()
         for text, rect in (("⬇ បាតអេក្រង់ (Subtitle)", (0.05, 0.78, 0.90, 0.14)), ("⬆ លើអេក្រង់", (0.05, 0.04, 0.90, 0.12))):
             b = QPushButton(text)

@@ -448,12 +448,12 @@ def xform_active(xf):
                          or abs(float(xf.get("sx", 1)) - 1) > 0.001 or abs(float(xf.get("sy", 1)) - 1) > 0.001)
 
 
-def xform_filters(xf, has_audio):
+def xform_filters(xf, has_audio, src="0:v"):
     """→ (filter_complex, map args) · ទំហំស៊ុមនៅដដែល: Scale > 100% = កាត់គែម · < 100% = គែមខ្មៅ"""
     speed = min(max(float(xf.get("speed", 1)), 0.5), 2.0)
     sx, sy = (min(max(float(xf.get(k, 1)), 0.2), 3.0) for k in ("sx", "sy"))
     chain = ["hflip"] if xf.get("flip") else []
-    v = "[0:v]" + (",".join(chain) or "null")
+    v = f"[{src}]" + (",".join(chain) or "null")
     if abs(sx - 1) > 0.001 or abs(sy - 1) > 0.001:
         v += (f",split[xa][xb];[xa]scale=trunc(iw*{sx:.4f}/2)*2:trunc(ih*{sy:.4f}/2)*2[xs];"
               "[xb]drawbox=c=black:t=fill[xbg];[xbg][xs]overlay=(W-w)/2:(H-h)/2")
@@ -475,9 +475,16 @@ def _hq(args):
     return out
 
 
-def transform_video(video, out, xf, duration, has_audio, job=None):
-    """Speed / Flip / Scale → out (.mp4) · ត្រឡប់ speed ដែលប្រើ (រយៈពេលថ្មី = duration / speed)"""
-    graph, maps, speed = xform_filters(xf, has_audio)
+def transform_video(video, out, xf, duration, has_audio, job=None, blur=None):
+    """Speed / Flip / Scale → out (.mp4) · ត្រឡប់ speed ដែលប្រើ (រយៈពេលថ្មី = duration / speed)
+    blur = ព្រិលតំបន់ជាមុន (ប្រអប់គូរលើស៊ុមដើម → ត្រូវព្រិលមុន Flip / Scale)"""
+    bchain, blabel = (None, None)
+    if blur and blur.get("rects"):
+        vinfo = _probe(video)
+        bchain, blabel = blur_chain(blur, vinfo["width"], vinfo["height"])
+    graph, maps, speed = xform_filters(xf, has_audio, blabel or "0:v")
+    if bchain:
+        graph = bchain + ";" + graph
     progress = _StagePct(job) if job is not None else {}
     for enc in dict.fromkeys([ov.pick_encoder(), "libx264"]):
         try:
@@ -512,7 +519,7 @@ def separate_vocals(src, out_audio, job, sub=None):
     return path
 
 
-def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=None, novocal=False, xform=None):
+def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=None, novocal=False, xform=None, blur=None):
     """ដាក់តែ Logo / Lower third / Watermark / Ads លើវីដេអូដែលមានស្រាប់ (រក្សាសំឡេងដើម, មិនបកប្រែ)។
     trim = {"start": វិនាទី, "length": វិនាទី, "snap": True} → កាត់យកតែផ្នែកនោះជាមុនសិន
     novocal = True → លុបសំឡេងនិយាយចេញ (រក្សាភ្លេង/សូរ) — status "separating", stage_pct"""
@@ -523,6 +530,7 @@ def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=Non
     def run():
         job = jobs[job_id]
         tmp = tempfile.mkdtemp(prefix="brand_")
+        blur_left = blur  # ព្រិលម្តងគត់: ក្នុងជំហាន Speed/Flip/Scale បើមាន · បើគ្មាន ក្នុង mix_and_split
         try:
             duration, has_audio = probe(video)
             need_gaps = has_audio and (part_sec > 0 or (ads or {}).get("mid") or (trim or {}).get("snap"))
@@ -546,7 +554,8 @@ def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=Non
                 job["status"], job["stage_pct"] = "transforming", 0
                 cur_dur = probe(src)[0] if src != video else duration
                 out = os.path.join(tmp, "xform.mp4")
-                speed = transform_video(src, out, xform, cur_dur, has_audio, job)
+                speed = transform_video(src, out, xform, cur_dur, has_audio, job, blur=blur_left)
+                blur_left = None
                 src = out
                 cues = [dict(c, start=c["start"] / speed, end=c["end"] / speed) for c in cues]
                 job["stage_pct"] = 0
@@ -554,7 +563,7 @@ def start_brand_job(video, out_dir, name_base, overlays, ads, part_sec, trim=Non
             if novocal:
                 bg = separate_vocals(src, os.path.join(tmp, "novocal.flac"), job)
             job["folder"], job["parts"] = mix_and_split(src, None, cues, out_dir, name_base, 1.0, part_sec, job,
-                                                        overlays, ads, bg_audio=bg)
+                                                        overlays, ads, bg_audio=bg, blur=blur_left)
             job["status"] = "done"
         except Exception as e:  # noqa: BLE001
             job.update(status="error", error=str(e))

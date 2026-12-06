@@ -14,6 +14,7 @@ import auto_pipeline
 import router_panel as router_panel_mod
 import theme
 import vector_fx
+from blur_ui import BlurButton
 from video_dub import DUCK_LABELS
 
 SPIN = "◐◓◑◒"
@@ -323,7 +324,7 @@ class SimplePage(QWidget):
     nav = pyqtSignal()  # ទៅទំព័រ 🏷 Logo & Ads
     SIDE_W = 380
 
-    def __init__(self, scan_folder):
+    def __init__(self, scan_folder, settings=None):
         super().__init__()
         self.scan_folder = scan_folder  # MainWindow._scan_folder → (videos, srts)
         self.cards = []
@@ -486,6 +487,8 @@ class SimplePage(QWidget):
                              "• Export preset លឿនបំផុត (ឯកសារវីដេអូធំជាង)\n"
                              "• រំលង \"ចាប់សំឡេងទូរស័ព្ទ / តិចៗក្រោមភ្លេង\"")
         sl.addWidget(self.fast)
+        self.blur = BlurButton(settings, "simple_blur", self._first_video)
+        sl.addWidget(self.blur)
         self.merge = QCheckBox("🧩 Merge Part ទាំងអស់ជាវីដេអូមួយ")
         self.merge.setChecked(True)
         self.merge.setToolTip("ធីក: Part ទាំងអស់ក្នុង Folder → Merge → វីដេអូមួយ (កាត់ជាផ្នែកបានខាងក្រោម)\n"
@@ -919,6 +922,9 @@ class SimplePage(QWidget):
 
     def stories(self):
         return [c.story for c in self.cards]
+
+    def _first_video(self):
+        return next((v for c in self.cards for v in c.story.get("videos") or []), None)
 
     # ---------- ដំណើរការ ----------
     def running(self):

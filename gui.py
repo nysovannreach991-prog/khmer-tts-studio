@@ -512,7 +512,7 @@ class MainWindow(QMainWindow):
         lay.addWidget(self._build_header())
         # ✨ Simple mode — ផ្ទាំង Auto សាមញ្ញ (ប្តូរដោយប៊ូតុង ✨ Simple នៅខាងលើ)
         simple_ui.BOARD = False  # បន្ទះសៀគ្វី Vector (theme ចាស់) ត្រូវបានដកចេញ
-        self.simple_page = simple_ui.SimplePage(self._scan_folder)
+        self.simple_page = simple_ui.SimplePage(self._scan_folder, self.settings)
         self.simple_page.start.connect(self._simple_start)
         self.simple_page.stop.connect(self._simple_stop)
         self.simple_page.btn_open.clicked.connect(lambda: open_path(OUTPUT_DIR))
@@ -4930,7 +4930,7 @@ class MainWindow(QMainWindow):
                 "orig_volume": 1.0 if novocal else 0.0 if sp.mute.isChecked() else self.orig_volume.value() / 100,
                 "novocal": novocal, "clean_voice": (sp.clean_voice.isChecked() and not perf.fast()), "merge": sp.merge.isChecked(),
                 "duck": sp.duck.currentIndex() if novocal or not sp.mute.isChecked() else 0,
-                "part_sec": part_sec, "overlays": overlays, "ads": ads,
+                "part_sec": part_sec, "overlays": overlays, "ads": ads, "blur": sp.blur.spec(),
                 # Upload វីដេអូពេញ → ត្រូវការ _full.mp4 ពេលកាត់ជាផ្នែក
                 "keep_full": part_sec > 0 and (self.keep_full.isChecked() or bool(gdrive)),
                 "gdrive": gdrive}

@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 )
 
 import app as backend
+from blur_ui import BlurButton
 import srt_dub
 import theme
 import video_dub
@@ -211,6 +212,10 @@ class LogoPage(QWidget):
                 sl.valueChanged.connect(lambda v, k=key: s.setValue(f"logo_{k}", v))
             self.speed.currentIndexChanged.connect(lambda _: s.setValue("logo_speed", self.speed.currentData()))
             self.flip.toggled.connect(lambda on: s.setValue("logo_flip", on))
+
+        self.blur = BlurButton(s, "logo_blur", lambda: next((v for c in self.cards for v in c.videos), None))
+        self.blur.changed.connect(self._sync)
+        ll.addWidget(self.blur)
 
         self.headline = QLabel("")
         self.headline.setObjectName("simpleHeadline")
@@ -480,7 +485,7 @@ class LogoPage(QWidget):
             return
         overlays, ads = self._selection()
         names = [label for kind, label in KINDS if kind in ready and self.use[kind].isChecked()]
-        xf = self._xf_text()
+        xf = self._xf_text() + ([f"🌫 Blur {len(self.blur.rects)}"] if self.blur.rects else [])
         if not ready and not xf:
             self.headline.setText("⚠ មិនទាន់កំណត់ Logo / Ads — ចុច ⚙ ការកំណត់ Logo & Ads")
         elif not names and not xf:
@@ -491,7 +496,7 @@ class LogoPage(QWidget):
             self.headline.setText("នឹងដាក់: " + " · ".join(names + xf) + "".join(f" · {x}" for x in plan))
         self.merge.setEnabled(not self.active)
         self.part.setEnabled(not self.active)
-        for w in (self.speed, self.flip, self.btn_xf_reset, *self.scale.values()):
+        for w in (self.speed, self.flip, self.btn_xf_reset, self.blur, *self.scale.values()):
             w.setEnabled(not self.active)
 
     def start(self):
@@ -499,8 +504,8 @@ class LogoPage(QWidget):
         if self.active or host.busy or not self.cards or not host._check_ffmpeg():
             return
         overlays, ads = self._selection()
-        xform = self.xform()
-        if not (overlays or ads or xform):
+        xform, blur = self.xform(), self.blur.spec()
+        if not (overlays or ads or xform or blur):
             self._sync()
             return self.btn_settings.setChecked(True)
         todo = [c for c in self.cards if c.st["status"] != "done"] or self.cards
@@ -513,7 +518,7 @@ class LogoPage(QWidget):
             c.update_from(c.st, 0)
         self.queue, self.total, self.done_n = list(todo), len(todo), 0
         self.specs = (overlays, ads, self.part.value() * 60, self.merge.isChecked())
-        self.xf_spec = xform
+        self.xf_spec, self.blur_spec = xform, blur
         self.active, self.stop_req, self.t0 = True, False, time.time()
         host.set_busy(True)
         self.btn_go.setText("⏳  កំពុងដាក់...")
@@ -568,7 +573,7 @@ class LogoPage(QWidget):
         video = self.videos[self.vi]
         stem = backend.safe_name(os.path.splitext(os.path.basename(video))[0]) or f"video{self.vi + 1}"
         self.job = video_dub.start_brand_job(video, self.work, f"{stem}_{self.vi}", overlays, ads, part_sec,
-                                             xform=self.xf_spec)
+                                             xform=self.xf_spec, blur=self.blur_spec)
         self.timer.start(300)
 
     def _collect_video(self, s):
