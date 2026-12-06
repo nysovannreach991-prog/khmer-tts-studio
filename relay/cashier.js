@@ -16,9 +16,9 @@
 //   Text         UNIQUE_CENTS     (ស្រេចចិត្ត) "always" = បន្ថែមសេនជានិច្ច · ទទេ = តម្លៃគត់ បើគ្មានអ្នកផ្សេងកំពុងបង់ចំនួនដដែល
 // Telegram: bot ត្រូវ បើក Bot-to-Bot Mode · បិទ Group Privacy · ជា Admin ក្នុង group
 const DEFAULT_PLANS = [
-  { id: "1m", label: "1 ខែ", days: 30, usd: 20 },
-  { id: "3m", label: "3 ខែ", days: 90, usd: 60 },
-  { id: "1y", label: "1 ឆ្នាំ", days: 365, usd: 200 },
+  { id: "1m", label: "1 ខែ", days: 30, usd: 15 },
+  { id: "3m", label: "3 ខែ", days: 90, usd: 45 },
+  { id: "1y", label: "1 ឆ្នាំ", days: 365, usd: 150 },
 ];
 const ORDER_MINUTES = 30;
 const EPOCH = Date.UTC(2024, 0, 1);
@@ -197,7 +197,7 @@ class Bot {
       this.say(chat, rows.length ? "🔑 License ចុងក្រោយ:\n" + rows.join("\n") : "មិនទាន់មាន License ចេញដោយ bot");
     } else if (cmd === "/coupons") {
       const rows = Object.entries(coupons).map(([k, c]) => `🎟 ${k} · ${c.plan || "គ្រប់កញ្ចប់"} · ${c.percent ? `-${c.percent}%` : this.money(c.usd)} · ប្រើ ${c.used}/${c.uses}`);
-      this.say(chat, rows.join("\n") || "មិនទាន់មាន coupon — ឧ. /coupon VIP15 1m 15");
+      this.say(chat, rows.join("\n") || "មិនទាន់មាន coupon — ឧ. /coupon VIP10 1m 10");
     } else if (cmd === "/delcoupon") {
       const code = (parts[1] || "").toUpperCase(), had = code in coupons;
       delete coupons[code];
@@ -213,7 +213,7 @@ class Bot {
       }
       const ok = /^[A-Z0-9_-]{3,20}$/.test(code) && uses >= 1 && ((percent > 0 && percent <= 100 && usd === null) || (usd !== null && plan && !percent));
       if (!ok) {
-        this.say(chat, "ទម្រង់: /coupon CODE 1m 15  (តម្លៃពិសេស $15 សម្រាប់កញ្ចប់ 1m)\nឬ /coupon CODE 20%  (បញ្ចុះ 20% គ្រប់កញ្ចប់) · បន្ថែម x5 = ប្រើបាន 5 ដង\n" +
+        this.say(chat, "ទម្រង់: /coupon CODE 1m 10  (តម្លៃពិសេស $10 សម្រាប់កញ្ចប់ 1m)\nឬ /coupon CODE 20%  (បញ្ចុះ 20% គ្រប់កញ្ចប់) · បន្ថែម x5 = ប្រើបាន 5 ដង\n" +
                        `កញ្ចប់: ${this.plans.map((p) => p.id).join(", ")}`);
         return true;
       }

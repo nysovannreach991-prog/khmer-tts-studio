@@ -17,10 +17,10 @@
     python license_bot.py --parse "សារ ABA"   សាកអានសារ notification
 
 🎟 Coupon (Admin វាយក្នុង group ឬ chat ផ្ទាល់ជាមួយ bot):
-    /coupon VIP15 1m 15        កញ្ចប់ 1 ខែ តម្លៃពិសេស $15 (ប្រើបាន 1 ដង)
+    /coupon VIP10 1m 10        កញ្ចប់ 1 ខែ តម្លៃពិសេស $10 (ប្រើបាន 1 ដង)
     /coupon FRIEND 20%         បញ្ចុះ 20% គ្រប់កញ្ចប់ (1 ដង)
     /coupon TEAM 3m 45 x5      ប្រើបាន 5 ដង   ·   តម្លៃ 0 = ឥតគិតថ្លៃ (ចេញ key ភ្លាម)
-    /coupons                   បញ្ជី coupon   ·   /delcoupon VIP15   លុប
+    /coupons                   បញ្ជី coupon   ·   /delcoupon VIP10   លុប
 """
 import datetime
 import json
@@ -51,9 +51,9 @@ TEMPLATE = {
     "unique_cents": "auto",           # "auto" = តម្លៃគត់ បើគ្មានអ្នកផ្សេងកំពុងបង់ចំនួនដដែល · "always" = បន្ថែមសេនជានិច្ច
     "order_minutes": 30,            # order ផុតកំណត់ក្រោយប៉ុន្មាននាទី
     "plans": [                        # usd = តម្លៃ (bot បន្ថែម 0.01–0.30 ជាលេខសម្គាល់ order)
-        {"id": "1m", "label": "1 ខែ", "days": 30, "usd": 20.0},
-        {"id": "3m", "label": "3 ខែ", "days": 90, "usd": 60.0},
-        {"id": "1y", "label": "1 ឆ្នាំ", "days": 365, "usd": 200.0},
+        {"id": "1m", "label": "1 ខែ", "days": 30, "usd": 15.0},
+        {"id": "3m", "label": "3 ខែ", "days": 90, "usd": 45.0},
+        {"id": "1y", "label": "1 ឆ្នាំ", "days": 365, "usd": 150.0},
     ],
 }
 
@@ -262,7 +262,7 @@ class Bot:
             for k, c in coupons.items():
                 what = f"-{c['percent']}%" if c.get("percent") else f"${c['usd']:.2f}"
                 rows.append(f"🎟 {k} · {c.get('plan') or 'គ្រប់កញ្ចប់'} · {what} · ប្រើ {c['used']}/{c['uses']}")
-            self.say(chat, "\n".join(rows) or "មិនទាន់មាន coupon — ឧ. /coupon VIP15 1m 15")
+            self.say(chat, "\n".join(rows) or "មិនទាន់មាន coupon — ឧ. /coupon VIP10 1m 10")
         elif cmd == "/delcoupon":
             code = (parts + [""])[1].upper()
             self.say(chat, f"🗑 បានលុប {code}" if coupons.pop(code, None) else f"រកមិនឃើញ coupon {code or '?'}")
@@ -282,7 +282,7 @@ class Bot:
             ok = re.fullmatch(r"[A-Z0-9_-]{3,20}", code) and uses >= 1 and (
                 (0 < percent <= 100 and usd is None) or (usd is not None and plan and not percent))
             if not ok:
-                self.say(chat, "ទម្រង់: /coupon CODE 1m 15  (តម្លៃពិសេស $15 សម្រាប់កញ្ចប់ 1m)\n"
+                self.say(chat, "ទម្រង់: /coupon CODE 1m 10  (តម្លៃពិសេស $10 សម្រាប់កញ្ចប់ 1m)\n"
                                "ឬ /coupon CODE 20%  (បញ្ចុះ 20% គ្រប់កញ្ចប់) · បន្ថែម x5 = ប្រើបាន 5 ដង\n"
                                f"កញ្ចប់: {', '.join(p['id'] for p in self.cfg['plans'])}")
                 return True
