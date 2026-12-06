@@ -5,6 +5,7 @@
 ទិន្នន័យពី gemini_direct (engine ក្នុងកម្មវិធី) ធ្វើឱ្យស្រស់រៀងរាល់ 1.5វិ ពេលផ្ទាំងបើក · Router server ខាងក្រៅ → ប៊ូតុងបើក Dashboard វា។
 """
 import math
+import softzoom
 import random
 import threading
 import time
@@ -511,7 +512,7 @@ class RouterPanel(QFrame):
             an.setEasingCurve(QEasingCurve.OutCubic)
             an.setStartValue(float(start))
             an.setEndValue(44.0 if on else float(max(self.EXPANDED_H, start)))
-            an.valueChanged.connect(lambda v: self.setMaximumHeight(int(v)))
+            an.valueChanged.connect(lambda v: self.setMaximumHeight(softzoom.raw(int(v))))
             an.finished.connect(self._fold_done)
             self._fold = an
             an.start()

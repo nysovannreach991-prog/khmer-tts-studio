@@ -13,6 +13,7 @@ from PyQt5.QtWidgets import (
 
 import app as backend
 from blur_ui import BlurButton
+import softzoom
 import srt_dub
 import theme
 import video_dub
@@ -304,8 +305,8 @@ class LogoPage(QWidget):
 
     def _toggle_settings(self, on):
         y, h = 6, self.height() - 12
-        self.side.setFixedHeight(h)
-        shown, hidden = QPoint(self.width() - self.SIDE_W - 6, y), QPoint(self.width() + 4, y)
+        self.side.setFixedHeight(softzoom.raw(h))
+        shown, hidden = QPoint(self.width() - self.side.width() - 6, y), QPoint(self.width() + 4, y)
         if on:
             self.side.move(hidden)
             self.side.show()
@@ -324,8 +325,8 @@ class LogoPage(QWidget):
     def resizeEvent(self, e):
         super().resizeEvent(e)
         if self.side.isVisible():
-            self.side.setFixedHeight(self.height() - 12)
-            self.side.move(self.width() - self.SIDE_W - 6, 6)
+            self.side.setFixedHeight(softzoom.raw(self.height() - 12))
+            self.side.move(self.width() - self.side.width() - 6, 6)
 
     def showEvent(self, e):
         super().showEvent(e)

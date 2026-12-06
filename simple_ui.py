@@ -12,6 +12,7 @@ from PyQt5.QtWidgets import (
 
 import auto_pipeline
 import router_panel as router_panel_mod
+import softzoom
 import theme
 import vector_fx
 from blur_ui import BlurButton
@@ -744,8 +745,8 @@ class SimplePage(QWidget):
     def _toggle_settings(self, on):
         """ផ្ទាំងការកំណត់អណ្តែត រំកិលចេញ/ចូលពីខាងស្តាំ"""
         y, h = self._side_geometry()
-        self.side.setFixedHeight(h)
-        shown, hidden = QPoint(self.width() - self.SIDE_W - 6, y), QPoint(self.width() + 4, y)
+        self.side.setFixedHeight(softzoom.raw(h))
+        shown, hidden = QPoint(self.width() - self.side.width() - 6, y), QPoint(self.width() + 4, y)
         if on:
             self.side.move(hidden)
             self.side.show()
@@ -766,8 +767,8 @@ class SimplePage(QWidget):
         super().resizeEvent(e)
         if not self.side.isHidden():  # isHidden: ត្រូវទោះទំព័រនេះកំពុងលាក់ (isVisible ខុសពេលទំព័រមិនបង្ហាញ)
             y, h = self._side_geometry()
-            self.side.setFixedHeight(h)
-            self.side.move(self.width() - self.SIDE_W - 6, y)
+            self.side.setFixedHeight(softzoom.raw(h))
+            self.side.move(self.width() - self.side.width() - 6, y)
         self._place_receipt()
 
     def _place_receipt(self):

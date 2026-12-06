@@ -10,6 +10,7 @@ from PyQt5.QtGui import QColor, QPainter, QPainterPath, QPen, QPixmap
 from PyQt5.QtMultimedia import QMediaContent, QMediaPlayer
 from PyQt5.QtWidgets import QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout, QWidget
 
+import softzoom
 import theme
 
 DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tutorial")
@@ -146,7 +147,7 @@ class Tutorial(QWidget):
         self.guide = QLabel()
         pix = QPixmap(os.path.join(DIR, "guide.png"))
         if not pix.isNull():
-            self.guide.setPixmap(pix.scaled(64, 64, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            self.guide.setPixmap(pix.scaled(softzoom.px(64), softzoom.px(64), Qt.KeepAspectRatio, Qt.SmoothTransformation))
             top.addWidget(self.guide)
         self.title = QLabel()
         self.title.setObjectName("tutTitle")
@@ -201,15 +202,16 @@ class Tutorial(QWidget):
         self.btn_back.setEnabled(self.i > 0)
         self.btn_next.setText("✅ ចប់" if self.i == len(self.steps) - 1 else "បន្ត ▶")
         self.btn_skip.setVisible(self.i < len(self.steps) - 1)
-        tw = self.card.width() - 36  # QLabel wordWrap: កម្ពស់ត្រូវគណនាតាមទទឹង (បើមិនដូច្នេះ អក្សរត្រូវកាត់)
-        self.text.setFixedWidth(tw)
+        tw = self.card.width() - softzoom.px(36)  # QLabel wordWrap: កម្ពស់ត្រូវគណនាតាមទទឹង (បើមិនដូច្នេះ អក្សរត្រូវកាត់)
+        self.text.setFixedWidth(softzoom.raw(tw))
         for lab in (self.text, self.title):  # ដកដែនកំណត់ចាស់ចេញមុនគណនា (បើមិនដូច្នេះ កម្ពស់កើនរាល់ជំហាន)
             lab.setMinimumHeight(0)
             lab.setMaximumHeight(16777215)
-        self.text.setFixedHeight(self.text.heightForWidth(tw) + 12)
-        head_w = tw - 56 - (74 if self.guide.pixmap() else 0)
-        self.title.setFixedHeight(max(self.title.heightForWidth(head_w) + 2, 64 if self.guide.pixmap() else 0))
-        self.card.setFixedHeight(self.card.layout().totalHeightForWidth(self.card.width()))
+        self.text.setFixedHeight(softzoom.raw(self.text.heightForWidth(tw) + 12))
+        head_w = tw - softzoom.px(56) - (softzoom.px(74) if self.guide.pixmap() else 0)
+        self.title.setFixedHeight(softzoom.raw(max(self.title.heightForWidth(head_w) + 2,
+                                                   softzoom.px(64) if self.guide.pixmap() else 0)))
+        self.card.setFixedHeight(softzoom.raw(self.card.layout().totalHeightForWidth(self.card.width())))
         self.hole = QRectF()
         self._place()
         QTimer.singleShot(480, lambda n=self.i: n == self.i and self._place())  # ទំព័រ/ផ្ទាំង រំកិលចប់ → រកទីតាំងពិត

@@ -55,6 +55,7 @@ import health_check
 import gemini_direct
 import perf
 import first_run
+import softzoom
 import tutorial
 import gdrive
 
@@ -4188,7 +4189,7 @@ class MainWindow(QMainWindow):
             self._log(f"⚠ ថត Output “{saved}” ប្រើមិនបាន (ឧ. ដោត USB/Drive មិនទាន់) — ប្រើថតដើមជំនួស")
         # ទំហំបង្អួចដែលរក្សាទុក ប្រើបានតែពេល UI scale ដដែល (scale ផ្សេង → ទំហំខុស: ធំជាងអេក្រង់ ឬតូចពេក)
         geom = s.value("geometry_v2")
-        self._geom_restored = geom is not None and str(s.value("geometry_scale", "")) == os.environ.get("QT_SCALE_FACTOR", "")
+        self._geom_restored = geom is not None and str(s.value("geometry_scale", "")) == os.environ.get("AITEAM1_UI_SCALE", "")
         if self._geom_restored:
             self.restoreGeometry(geom)
         self._fit_to_screen()
@@ -4231,7 +4232,7 @@ class MainWindow(QMainWindow):
         for name in ("brand_trim_start", "brand_trim_len"):
             s.setValue(name, QTime(0, 0).secsTo(getattr(self, name).time()))
         s.setValue("geometry_v2", self.saveGeometry())
-        s.setValue("geometry_scale", os.environ.get("QT_SCALE_FACTOR", ""))
+        s.setValue("geometry_scale", os.environ.get("AITEAM1_UI_SCALE", ""))
 
     # ================= header / theme =================
     # ================= 📂 Explorer =================
@@ -4455,17 +4456,19 @@ class MainWindow(QMainWindow):
         hint = self.minimumSizeHint()
         self.hide()
         self.setAttribute(Qt.WA_DontShowOnScreen, False)
-        need = f"{hint.width() + 8}x{max(hint.height() + 24, DESIGN_SIZE[1])}"
+        z = softzoom.Z  # soft zoom → ទំហំដែលវាស់បានតូចជាង design → បំប្លែងត្រឡប់
+        need = f"{int(hint.width() / z) + 8}x{max(int(hint.height() / z) + 24, DESIGN_SIZE[1])}"
         changed = need != str(self.settings.value("ui_need", ""))
         if changed:
             self.settings.setValue("ui_need", need)
             self.settings.sync()
         avail = QApplication.primaryScreen().availableGeometry()
         try:
-            scale = float(os.environ.get("QT_SCALE_FACTOR", "1"))
+            qt_k = float(os.environ.get("QT_SCALE_FACTOR", "1"))
         except ValueError:
-            scale = 1.0
-        too_big = hint.width() > avail.width() + 2 or hint.height() + TITLE_BAR / scale > avail.height() + 2
+            qt_k = 1.0
+        scale = qt_k * z / system_scale() if z < 0.999 else qt_k  # UI scale ដែលកំពុងប្រើ (ដូច ui_scale)
+        too_big = hint.width() > avail.width() + 2 or hint.height() + TITLE_BAR / qt_k > avail.height() + 2
         return (too_big and changed and scale > AUTO_RANGE[0] + 0.001 and not os.environ.get("AITEAM1_RESCALED")
                 and abs(ui_scale("auto") - scale) > 0.005)
 
@@ -5427,6 +5430,7 @@ def setup_font(qt_app):
     font = QFont()
     font.setFamilies(["Kantumruy Pro", "Khmer UI", "Segoe UI", "Segoe UI Symbol", "Segoe UI Emoji"])
     font.setPointSize(10)
+    softzoom.font(font)  # អេក្រង់តូចនៅ Windows 100% → បង្រួមដោយ font (មិនមែន devicePixelRatio)
     qt_app.setFont(font)
     return font
 
@@ -5468,6 +5472,29 @@ def _work_area():
         return None
 
 
+def system_scale():
+    """Windows Scale ពិត (1.0 = 100% · 1.5 = 150%) — ដំណើរការទាំងពេល process មិនទាន់ DPI-aware (មុនបង្កើត QApplication)"""
+    try:
+        import ctypes
+        user32, gdi32 = ctypes.windll.user32, ctypes.windll.gdi32
+        dc = user32.GetDC(0)
+        virt, real = gdi32.GetDeviceCaps(dc, 8), gdi32.GetDeviceCaps(dc, 118)  # HORZRES · DESKTOPHORZRES
+        user32.ReleaseDC(0, dc)
+        k = round((real / virt if virt and real else 1.0) * ((user32.GetDpiForSystem() or 96) / 96), 2)
+        return k if 0.9 <= k <= 5 else 1.0
+    except Exception:  # noqa: BLE001
+        return 1.0
+
+
+def scale_plan(choice):
+    """→ (QT_SCALE_FACTOR, soft zoom) · Qt5 គូរខុសពេល devicePixelRatio សរុប < 1 (អេក្រង់តូច Windows 100%)
+    → ទុក devicePixelRatio = 1 ហើយបង្រួមផ្នែកដែលនៅសល់ដោយ softzoom (font / stylesheet / ទំហំថេរ)"""
+    want, sys_k = ui_scale(choice), system_scale()
+    if want * sys_k >= 0.999:
+        return want, 1.0
+    return 1.0 / sys_k, want * sys_k
+
+
 def ui_scale(choice):
     """កត្តាទំហំ UI: Auto = ទំហំដែល UI ទាំងអស់សមល្មមពេញអេក្រង់ (បង្រួមលើអេក្រង់តូច · ពង្រីកលើអេក្រង់ធំ)"""
     if choice and choice != "auto":
@@ -5489,7 +5516,10 @@ def setup_scaling(choice):
     QApplication.setAttribute(Qt.AA_UseHighDpiPixmaps, True)
     if hasattr(QApplication, "setHighDpiScaleFactorRoundingPolicy"):
         QApplication.setHighDpiScaleFactorRoundingPolicy(Qt.HighDpiScaleFactorRoundingPolicy.PassThrough)
-    os.environ["QT_SCALE_FACTOR"] = f"{ui_scale(choice):.3f}"
+    factor, soft = scale_plan(choice)
+    os.environ["QT_SCALE_FACTOR"] = f"{factor:.3f}"
+    os.environ["AITEAM1_UI_SCALE"] = f"{factor * soft:.3f}"  # scale ដែលចង់បាន (QT × soft) — សម្រាប់ចងចាំទំហំបង្អួច
+    softzoom.install(soft)
 
 
 def main():
