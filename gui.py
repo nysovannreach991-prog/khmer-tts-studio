@@ -455,6 +455,7 @@ class MainWindow(QMainWindow):
         version = updater.local_version()
         self.setWindowTitle("Mr.Reach Dubber Ultimate" + (f"  v{version}" if version != "0" else ""))
         self.resize(*DESIGN_SIZE)
+        self.setMinimumSize(900, 560)  # បើមិនកំណត់ layout បង្ខំទំហំអប្បបរមា ~1834px → បង្អួចធំជាងអេក្រង់តូចៗ ហើយបង្រួមមិនបាន
         self.settings = QSettings("KhmerTTS", "Studio")
         self.edge_voices = list(FALLBACK_EDGE_VOICES)
         self.cues = []
@@ -4185,8 +4186,10 @@ class MainWindow(QMainWindow):
         saved = s.value("output_dir", "")
         if saved and not self.set_output_dir(saved, save=False):
             self._log(f"⚠ ថត Output “{saved}” ប្រើមិនបាន (ឧ. ដោត USB/Drive មិនទាន់) — ប្រើថតដើមជំនួស")
-        geom = s.value("geometry_v2")  # v2: បង្អួចធំជាងមុន (មាន 📂 Explorer) — ទំហំចាស់មិនប្រើ
-        if geom is not None:
+        # ទំហំបង្អួចដែលរក្សាទុក ប្រើបានតែពេល UI scale ដដែល (scale ផ្សេង → ទំហំខុស: ធំជាងអេក្រង់ ឬតូចពេក)
+        geom = s.value("geometry_v2")
+        self._geom_restored = geom is not None and str(s.value("geometry_scale", "")) == os.environ.get("QT_SCALE_FACTOR", "")
+        if self._geom_restored:
             self.restoreGeometry(geom)
         self._fit_to_screen()
 
@@ -4228,6 +4231,7 @@ class MainWindow(QMainWindow):
         for name in ("brand_trim_start", "brand_trim_len"):
             s.setValue(name, QTime(0, 0).secsTo(getattr(self, name).time()))
         s.setValue("geometry_v2", self.saveGeometry())
+        s.setValue("geometry_scale", os.environ.get("QT_SCALE_FACTOR", ""))
 
     # ================= header / theme =================
     # ================= 📂 Explorer =================
@@ -4400,7 +4404,7 @@ class MainWindow(QMainWindow):
         lm.addAction("✨ Classic — ទំព័រ Auto តែមួយ (ចាស់)", lambda: self._set_layout("classic"))
         self.btn_layout.setMenu(lm)
         self.btn_scale = QPushButton(f"🔍 {self._scale_label(self.settings.value('ui_scale', 'auto'))} ▾")
-        self.btn_scale.setToolTip("ទំហំកម្មវិធី — Auto ប្តូរតាមទំហំអេក្រង់ និង Windows Scale")
+        self.btn_scale.setToolTip("ទំហំកម្មវិធី — Auto ប្តូរឱ្យ UI ទាំងអស់សមល្មមពេញអេក្រង់ (តាមទំហំអេក្រង់ និង Windows Scale)")
         menu = QMenu(self.btn_scale)
         for key, label in UI_SCALES:
             menu.addAction(label, lambda k=key: self._set_ui_scale(k))
@@ -4439,6 +4443,37 @@ class MainWindow(QMainWindow):
             return self.set_status("ភាសាថ្មីនឹងប្រើពេលបើកកម្មវិធីលើកក្រោយ")
         if QMessageBox.question(self, "ភាសា", "ត្រូវបើកកម្មវិធីឡើងវិញ ដើម្បីប្តូរភាសា។ បើកឡើងវិញឥឡូវនេះ?") == QMessageBox.Yes:
             self._restart()
+
+    def auto_scale_refit(self):
+        """Auto scale: វាស់ទំហំដែល UI ត្រូវការពិត → ចងចាំ (ui_need) · True = ធំជាងអេក្រង់ ត្រូវបើកឡើងវិញ (ម្តងគត់)"""
+        if self.settings.value("ui_scale", "auto") != "auto":
+            return False
+        # វាស់ក្រោយ layout រួច (មុន show តម្លៃធំជាងការពិត) — បង្ហាញក្រៅអេក្រង់មួយភ្លែត
+        self.setAttribute(Qt.WA_DontShowOnScreen, True)
+        self.show()
+        QApplication.processEvents()
+        hint = self.minimumSizeHint()
+        self.hide()
+        self.setAttribute(Qt.WA_DontShowOnScreen, False)
+        need = f"{hint.width() + 8}x{max(hint.height() + 24, DESIGN_SIZE[1])}"
+        changed = need != str(self.settings.value("ui_need", ""))
+        if changed:
+            self.settings.setValue("ui_need", need)
+            self.settings.sync()
+        avail = QApplication.primaryScreen().availableGeometry()
+        try:
+            scale = float(os.environ.get("QT_SCALE_FACTOR", "1"))
+        except ValueError:
+            scale = 1.0
+        too_big = hint.width() > avail.width() + 2 or hint.height() + TITLE_BAR / scale > avail.height() + 2
+        return (too_big and changed and scale > AUTO_RANGE[0] + 0.001 and not os.environ.get("AITEAM1_RESCALED")
+                and abs(ui_scale("auto") - scale) > 0.005)
+
+    def show_fitted(self):
+        """បើកបង្អួច: Auto scale ហើយគ្មានទំហំរក្សាទុក (ឬ scale ប្តូរ) → ពេញអេក្រង់ (Maximize) ឱ្យឃើញ UI ទាំងអស់"""
+        if self.settings.value("ui_scale", "auto") == "auto" and not self._geom_restored:
+            return self.showMaximized()
+        self.show()
 
     def _fit_to_screen(self):
         """កុំឱ្យបង្អួចធំជាងអេក្រង់ (ឧ. ទំហំដែលបានរក្សាទុកពី Scale ផ្សេង)"""
@@ -5399,7 +5434,21 @@ def setup_font(qt_app):
 APP_SUB = "បកប្រែ · បញ្ចូលសំឡេង · កាត់វីដេអូ — ក្នុងមួយចុច ✨"
 UI_SCALES = [("auto", "🔍 Auto (តាមអេក្រង់)"), ("70", "70%"), ("80", "80%"), ("90", "90%"), ("100", "100%"),
              ("110", "110%"), ("125", "125%")]
-DESIGN_SIZE = (1480, 880)  # ទំហំបង្អួចដែលកម្មវិធីត្រូវការ (px ឡូជីខល) — Auto បង្រួមបើអេក្រង់តូចជាងនេះ
+DESIGN_SIZE = (1840, 860)  # ទំហំដែល UI ទាំងអស់ត្រូវការ (px ឡូជីខល · ទំព័រ Dub Studio ធំជាងគេ) — Auto ប្តូរឱ្យសមអេក្រង់
+AUTO_RANGE = (0.6, 1.25)  # Auto: បង្រួមដល់ 60% លើអេក្រង់តូច · ពង្រីកដល់ 125% លើអេក្រង់ធំ
+TITLE_BAR = 32  # កម្ពស់របារចំណងជើង Windows (មិនប្តូរតាម UI scale)
+
+
+def design_size():
+    """ទំហំដែល UI ត្រូវការ — តម្លៃដែលវាស់ពីបង្អួចពិតលើកមុន (ui_need) បើវាធំជាង DESIGN_SIZE (ឧ. ភាសា / font ផ្សេង)"""
+    w, h = DESIGN_SIZE
+    try:
+        sw, sh = (float(v) for v in str(QSettings("KhmerTTS", "Studio").value("ui_need", "")).split("x"))
+        if sw <= w * 1.4 and sh <= h * 1.4:  # តម្លៃមិនសមហេតុផល → មិនយក
+            w, h = max(w, sw), max(h, sh)
+    except (ValueError, TypeError):
+        pass
+    return w, h
 
 
 def _work_area():
@@ -5420,7 +5469,7 @@ def _work_area():
 
 
 def ui_scale(choice):
-    """កត្តាទំហំ UI: Auto = 100% បើអេក្រង់ធំគ្រប់គ្រាន់ បើមិនដូច្នោះទេ បង្រួមឱ្យសមនឹងអេក្រង់ (មិនតូចជាង 65%)"""
+    """កត្តាទំហំ UI: Auto = ទំហំដែល UI ទាំងអស់សមល្មមពេញអេក្រង់ (បង្រួមលើអេក្រង់តូច · ពង្រីកលើអេក្រង់ធំ)"""
     if choice and choice != "auto":
         try:
             return min(max(int(choice) / 100, 0.5), 2.0)
@@ -5429,7 +5478,9 @@ def ui_scale(choice):
     area = _work_area()
     if not area:
         return 1.0
-    return max(0.65, min(1.0, area[0] / DESIGN_SIZE[0], area[1] / DESIGN_SIZE[1]))
+    w, h = design_size()
+    fit = min(area[0] / w, (area[1] - TITLE_BAR) / h)
+    return max(AUTO_RANGE[0], min(AUTO_RANGE[1], int(fit * 100) / 100))
 
 
 def setup_scaling(choice):
@@ -5464,7 +5515,12 @@ def main():
     if not ensure_license():
         return
     window = MainWindow()
-    window.show()
+    if window.auto_scale_refit():  # UI ត្រូវការកន្លែងច្រើនជាងដែលគិត → បើកឡើងវិញម្តង ជាមួយ scale ត្រឹមត្រូវ
+        os.environ["AITEAM1_RESCALED"] = "1"
+        subprocess.Popen([sys.executable, os.path.abspath(__file__)], cwd=updater.APP_DIR,
+                         creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return
+    window.show_fitted()
     sys.exit(qt_app.exec_())
 
 

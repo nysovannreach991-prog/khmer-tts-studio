@@ -1,6 +1,6 @@
 {
-  "version": "3.0.12",
-  "notes": "📖 ណែនាំការកំណត់ — ពន្យល់ជម្រើសនីមួយៗក្នុង ⚙ ការកំណត់ ជាសំឡេង និងអក្សរខ្មែរ",
+  "version": "3.0.13",
+  "notes": "🔍 Auto scale ថ្មី — UI ទាំងអស់សមល្មមពេញអេក្រង់ (អេក្រង់តូច/ធំ) · បង្អួចលែងធំជាងអេក្រង់",
   "files": {
     "ads.py": "a8fad1d6808cef096bb40414e4139098c7cf74f34f92ab6bdc52d339de232e81",
     "app.py": "32debc0ebe238e2d61cf325bd1037663b24a417156195f0b197a1bb2508b61e8",
@@ -17,7 +17,7 @@
     "gdrive.py": "8d74e594bc31b44a46bbc9a24dedbdd0ac7a22af3045bd571aa2a62fe912bd4f",
     "gemini_direct.py": "7327f034627c2b0d1dab69f91d85424cce0a49c728d5997cb87035428fcb7379",
     "gemini_timeout_error.png": "65d85689e01b9c067b646d3c384944ff127a4b1c0d6ffc333254e49e05854178",
-    "gui.py": "1ccf4989c595a13c2ee677a55945f6c65c74ddeb3383748ea17773b178c48300",
+    "gui.py": "64cb2875dde75bb29b5bf55222cb2395adba243ddb11046186026ef24618020c",
     "health_check.py": "ee5a2dc33a50031466f81b808bd26d43f6d70cc8461786059c67e87ea94024c7",
     "i18n.py": "8ae82c6000e51d54ada97adf75e6885233ef8acb6edfa585371a39a1c9fe98b0",
     "i18n_en.json": "4729a40185243b4ee33fcd990a2c06c96215d2090d75d6e0e46197d1a88035ba",
