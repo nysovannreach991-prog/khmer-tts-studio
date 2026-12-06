@@ -54,12 +54,61 @@ STEPS = [
      "អ្នកចេះប្រើហើយ! ចាប់ផ្តើមដោយទម្លាក់ Folder រឿងដំបូងរបស់អ្នក។ បើចង់មើលមេរៀននេះម្តងទៀត សូមចុច មេរៀន នៅក្នុងម៉ឺនុយខាងឆ្វេង។ សូមសំណាងល្អ!"),
 ]
 
+# 📖 ណែនាំការកំណត់ — ពន្យល់ជម្រើសនីមួយៗក្នុងផ្ទាំង ⚙ ការកំណត់ (សំឡេង: tutorial/sNN.mp3)
+SETTINGS_STEPS = [
+    ("settings", None, "📖 ណែនាំការកំណត់",
+     "នេះជាការណែនាំអំពីការកំណត់ទាំងអស់។ ខ្ញុំនឹងពន្យល់ជម្រើសម្តងមួយៗ ថាវាធ្វើអ្វី និងពេលណាគួរប្រើ។ "
+     "ការកំណត់ទាំងអស់ត្រូវបានចងចាំដោយស្វ័យប្រវត្តិ អ្នកមិនចាំបាច់ចុចរក្សាទុកទេ។ ចុច បន្ត ដើម្បីចាប់ផ្តើម។"),
+    ("settings", "voice", "🔊 សំឡេងខ្មែរ",
+     "ជ្រើសសំឡេងខ្មែរដែលនឹងអានក្នុងវីដេអូ។ មានសំឡេងស្រី និងសំឡេងប្រុស។ បើម៉ាស៊ីនស្តាប់ចាប់ភេទតួអង្គបាន "
+     "កម្មវិធីនឹងប្តូរសំឡេងប្រុស ស្រី តាមតួអង្គដោយស្វ័យប្រវត្តិ។"),
+    ("settings", "lang", "🎧 ភាសាក្នុងវីដេអូ",
+     "ជ្រើសភាសាដែលតួអង្គនិយាយក្នុងវីដេអូដើម ឧទាហរណ៍ ចិន អង់គ្លេស ឬកូរ៉េ។ ជ្រើសឲ្យត្រូវ កម្មវិធីនឹងស្តាប់បានច្បាស់ជាង និងបកប្រែបានត្រឹមត្រូវជាង។"),
+    ("settings", "asr", "📝 Model ស្តាប់",
+     "នេះជាម៉ាស៊ីនដែលស្តាប់សំឡេងដើម។ ជម្រើសទីមួយ ល្អបំផុត ព្រោះវាចាប់ភេទតួអង្គ និងកែពាក្យខុសឲ្យ។ "
+     "បើកុំព្យូទ័រអ្នកគ្មានកាត GPU សូមជ្រើសជម្រើសចុងក្រោយ ដែលមិនប្រើ GPU។"),
+    ("settings", "fast", "⚡ ធ្វើលឿន",
+     "ធីកត្រង់នេះ បើអ្នកចង់ឲ្យរឿងចប់លឿន។ វីដេអូនឹងចេញលឿនជាងមុន ប៉ុន្តែគុណភាពថយបន្តិច ហើយឯកសារវីដេអូធំជាងមុន។ "
+     "បើអ្នកមិនប្រញាប់ទេ សូមកុំធីក។"),
+    ("settings", "blur", "🌫 Blur text — ព្រិលអក្សរដើម",
+     "ប៊ូតុងនេះសម្រាប់ព្រិលអក្សរដើមលើវីដេអូ ដូចជា Subtitle ចិន ឬ Logo របស់គេ។ ដាក់រឿងចូលជាមុនសិន រួចចុចប៊ូតុងនេះ "
+     "ហើយអូសគូរប្រអប់លើអក្សរដែលចង់បិទ។ វីដេអូទាំងអស់នឹងព្រិលត្រង់កន្លែងនោះ។ បើរឿងថ្មីមានអក្សរនៅកន្លែងផ្សេង សូមគូរម្តងទៀត។"),
+    ("settings", "merge", "🧩 Merge Part",
+     "បើធីក កម្មវិធីនឹងភ្ជាប់ភាគទាំងអស់ក្នុង Folder ជាវីដេអូតែមួយ។ បើមិនធីក ភាគនីមួយៗនឹងចេញជាវីដេអូដាច់ដោយឡែក ដោយប្រើឈ្មោះដូចភាគដើម។"),
+    ("settings", "part", "✂ កាត់ជាផ្នែក",
+     "បើអ្នកចង់បានវីដេអូខ្លីៗ សូមដាក់ចំនួននាទីត្រង់នេះ ឧទាហរណ៍ សាមសិបនាទី។ កម្មវិធីនឹងកាត់ត្រង់កន្លែងដែលគ្មានអ្នកនិយាយ។ "
+     "ទុកនៅ មិនកាត់ បើចង់បានវីដេអូពេញតែមួយ។ ជម្រើសខាងក្រោម រក្សាទុកវីដេអូពេញមួយច្បាប់បន្ថែម ពេលកាត់ជាផ្នែក។"),
+    ("settings", "out", "💾 ថត Output",
+     "នេះជាកន្លែងដែលវីដេអូធ្វើរួចត្រូវរក្សាទុក។ ចុច ជ្រើស ដើម្បីប្តូរទៅថតផ្សេង ឧទាហរណ៍លើ Drive D បើ Drive C ជិតពេញ។ "
+     "វីដេអូត្រូវរៀបតាមថ្ងៃ ក្នុងថតនេះ។"),
+    ("settings", "brand", "🏷 ដាក់ Logo និង Ads",
+     "ធីកត្រង់នេះ ដើម្បីឲ្យកម្មវិធីដាក់ Logo និង Ads របស់អ្នកលើវីដេអូដោយស្វ័យប្រវត្តិ។ អ្នកត្រូវកំណត់រូប Logo និងវីដេអូ Ads ជាមុនសិន ក្នុងទំព័រ Logo និង Ads។"),
+    ("settings", "mute", "🔇 សំឡេងដើម",
+     "មានជម្រើសពីរសម្រាប់សំឡេងដើម។ Mute គឺបិទសំឡេងដើមទាំងអស់ នៅសល់តែសំឡេងខ្មែរ។ លុបតែការនិយាយ គឺដកតែសំឡេងតួអង្គនិយាយចេញ "
+     "ហើយរក្សាភ្លេង និងសូរផ្សេងៗ ដែលធ្វើឲ្យវីដេអូរស់រវើកជាង ប៉ុន្តែប្រើពេលយូរជាង។"),
+    ("settings", "clean", "📞 ចាប់សំឡេងតិចៗ",
+     "ធីកត្រង់នេះ បើវីដេអូមានការនិយាយតាមទូរស័ព្ទ ឬសំឡេងតិចៗក្រោមភ្លេង។ កម្មវិធីនឹងបំបែកសំឡេងនិយាយចេញពីភ្លេងជាមុន ដើម្បីកុំឲ្យបាត់ពាក្យ។ វាយឺតជាងបន្តិច។"),
+    ("settings", "duck", "🔉 បន្ថយភ្លេងពេលនិយាយ",
+     "ជម្រើសនេះធ្វើឲ្យភ្លេងចុះតិចដោយស្វ័យប្រវត្តិ ពេលសំឡេងខ្មែរនិយាយ ហើយឡើងវិញពេលស្ងាត់។ ជ្រើសស្រាល មធ្យម ឬខ្លាំង តាមចិត្ត។ "
+     "វាដំណើរការតែពេលអ្នកមិនបាន Mute សំឡេងដើម។"),
+    ("settings", "perf", "🖥 កម្រិតកុំព្យូទ័រ",
+     "កម្មវិធីពិនិត្យកុំព្យូទ័ររបស់អ្នក ហើយណែនាំកម្រិត Low Medium ឬ High។ ទុកវានៅ Auto គឺល្អបំផុត។ "
+     "បើកុំព្យូទ័រដើរយឺត ឬគាំង សូមជ្រើស Low។"),
+    ("settings", None, "រួចរាល់! ✅",
+     "អ្នកស្គាល់ការកំណត់ទាំងអស់ហើយ។ សម្រាប់អ្នកចាប់ផ្តើម សូមជ្រើសតែសំឡេងខ្មែរ និងភាសាវីដេអូ ហើយទុកអ្វីផ្សេងទៀតដូចដើម។ "
+     "បើចង់ស្តាប់ម្តងទៀត ចុចប៊ូតុង ណែនាំ នៅខាងលើផ្ទាំងការកំណត់។"),
+]
+GUIDES = {"": STEPS, "s": SETTINGS_STEPS}  # បុព្វបទឈ្មោះឯកសារសំឡេង → ជំហាន
+
 
 def _target(win, key):
     """widget ដែលត្រូវបំភ្លឺ (None = គ្មាន · បង្ហាញប្រអប់កណ្តាល)"""
     sp, st, lp = win.simple_page, win.studio_page, win.logo_page
     return {"drop": lambda: sp.drop, "go": lambda: sp.btn_go, "voice": lambda: sp.voice, "fast": lambda: sp.fast,
-            "perf": lambda: sp.perf_level, "upload": lambda: st.btn_upload, "auto_dub": lambda: st.btn_auto,
+            "perf": lambda: sp.perf_level, "lang": lambda: sp.lang, "asr": lambda: sp.asr, "blur": lambda: sp.blur,
+            "merge": lambda: sp.merge, "part": lambda: sp.part, "out": lambda: sp.out_dir, "brand": lambda: sp.use_brand,
+            "mute": lambda: sp.mute, "clean": lambda: sp.clean_voice, "duck": lambda: sp.duck,
+            "upload": lambda: st.btn_upload, "auto_dub": lambda: st.btn_auto,
             "table": lambda: st.table, "tts": lambda: st.tts, "export": lambda: st.btn_export,
             "logo_settings": lambda: lp.btn_settings, "logo_speed": lambda: lp.speed, "logo_go": lambda: lp.btn_go,
             }.get(key, lambda: None)()
@@ -70,9 +119,10 @@ def done():
 
 
 class Tutorial(QWidget):
-    def __init__(self, win):
+    def __init__(self, win, prefix=""):
         super().__init__(win)
         self.win, self.i, self.hole = win, 0, QRectF()
+        self.prefix, self.steps = prefix, GUIDES[prefix]  # "" = មេរៀនពេញ · "s" = ណែនាំការកំណត់
         self.settings = QSettings("KhmerTTS", "Studio")
         self.setAttribute(Qt.WA_DeleteOnClose)
         self.setFocusPolicy(Qt.StrongFocus)
@@ -139,18 +189,18 @@ class Tutorial(QWidget):
 
     # ---------- ជំហាន ----------
     def go(self, i):
-        if i >= len(STEPS):
+        if i >= len(self.steps):
             return self.finish()
         self.i = max(0, i)
-        page, key, title, text = STEPS[self.i]
+        page, key, title, text = self.steps[self.i]
         self.player.stop()
         self._open(page)
         self.title.setText(title)
         self.text.setText(text)
-        self.count.setText(f"{self.i + 1} / {len(STEPS)}")
+        self.count.setText(f"{self.i + 1} / {len(self.steps)}")
         self.btn_back.setEnabled(self.i > 0)
-        self.btn_next.setText("✅ ចប់" if self.i == len(STEPS) - 1 else "បន្ត ▶")
-        self.btn_skip.setVisible(self.i < len(STEPS) - 1)
+        self.btn_next.setText("✅ ចប់" if self.i == len(self.steps) - 1 else "បន្ត ▶")
+        self.btn_skip.setVisible(self.i < len(self.steps) - 1)
         tw = self.card.width() - 36  # QLabel wordWrap: កម្ពស់ត្រូវគណនាតាមទទឹង (បើមិនដូច្នេះ អក្សរត្រូវកាត់)
         self.text.setFixedWidth(tw)
         for lab in (self.text, self.title):  # ដកដែនកំណត់ចាស់ចេញមុនគណនា (បើមិនដូច្នេះ កម្ពស់កើនរាល់ជំហាន)
@@ -177,9 +227,9 @@ class Tutorial(QWidget):
         self.raise_()
 
     def _place(self):
-        key = STEPS[self.i][1]
+        key = self.steps[self.i][1]
         w = _target(self.win, key) if key else None
-        if w is not None and STEPS[self.i][0] == "settings":
+        if w is not None and self.steps[self.i][0] == "settings":
             self.win.simple_page.side_scroll.ensureWidgetVisible(w, 0, 120)
         if w is not None and w.isVisible() and not w.visibleRegion().isEmpty():
             r = QRect(w.mapTo(self.win, QPoint(0, 0)), w.size()).adjusted(-8, -8, 8, 8) & self.rect()
@@ -209,7 +259,7 @@ class Tutorial(QWidget):
             self._play()
 
     def _play(self):
-        path = os.path.join(DIR, f"{self.i + 1:02d}.mp3")
+        path = os.path.join(DIR, f"{self.prefix}{self.i + 1:02d}.mp3")
         if self.btn_sound.isChecked() and os.path.isfile(path):
             self.player.setMedia(QMediaContent(QUrl.fromLocalFile(path)))
             self.player.setVolume(100)
@@ -250,8 +300,10 @@ class Tutorial(QWidget):
 
     def finish(self):
         self.player.stop()
-        self.settings.setValue("tutorial_done", VERSION)
         self.win.removeEventFilter(self)
+        if self.prefix:  # ណែនាំការកំណត់ → ទុកផ្ទាំងការកំណត់បើក ឱ្យអ្នកប្រើកំណត់បន្ត
+            return self.close()
+        self.settings.setValue("tutorial_done", VERSION)
         sp = self.win.simple_page
         if sp.btn_settings.isChecked():
             sp.btn_settings.setChecked(False)
@@ -259,12 +311,12 @@ class Tutorial(QWidget):
         self.close()
 
 
-def start(win):
+def start(win, prefix=""):
     old = getattr(win, "_tutorial", None)
     try:
         if old is not None:
             old.close()
     except RuntimeError:  # ត្រូវបានលុបរួច
         pass
-    win._tutorial = Tutorial(win)
+    win._tutorial = Tutorial(win, prefix)
     return win._tutorial

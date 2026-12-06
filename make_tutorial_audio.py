@@ -20,7 +20,7 @@ URL = "https://api.kiritts.com/v1/audio/speech"
 
 def spoken(text):
     """ដកសញ្ញា/emoji ដែលមិនគួរអាន"""
-    text = re.sub(r"[①②③④▶◀✅👋🎉·—]", " ", text)
+    text = re.sub(r"[①②③④▶◀✅👋🎉·—📖]", " ", text)
     return re.sub(r"\s+", " ", text).strip()
 
 
@@ -37,11 +37,13 @@ def main():
     except (OSError, ValueError):
         state = {}
     made = 0
-    for n, (_, _, title, text) in enumerate(tutorial.STEPS, 1):
+    steps = [(p, n, s) for p, guide in tutorial.GUIDES.items() for n, s in enumerate(guide, 1)]
+    for prefix, n, (_, _, title, text) in steps:
         say = spoken(text)
         tag = hashlib.sha256(f"{voice}|{say}".encode("utf-8")).hexdigest()[:16]
-        out = os.path.join(tutorial.DIR, f"{n:02d}.mp3")
-        if "--all" not in sys.argv and state.get(str(n)) == tag and os.path.isfile(out):
+        out = os.path.join(tutorial.DIR, f"{prefix}{n:02d}.mp3")
+        sid = f"{prefix}{n}"
+        if "--all" not in sys.argv and state.get(sid) == tag and os.path.isfile(out):
             continue
         body = json.dumps({"model": "kiritts", "input": say, "voice": voice, "response_format": "mp3"}).encode("utf-8")
         req = urllib.request.Request(URL, data=body, method="POST", headers={
@@ -50,9 +52,9 @@ def main():
             with urllib.request.urlopen(req, timeout=180) as resp:
                 data = resp.read()
         except urllib.error.HTTPError as e:
-            sys.exit(f"ជំហាន {n}: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}")
+            sys.exit(f"ជំហាន {sid}: HTTP {e.code} {e.read().decode('utf-8', 'replace')[:300]}")
         if len(data) < 2000:
-            sys.exit(f"ជំហាន {n}: ចម្លើយខ្លីពេក ({len(data)} bytes) {data[:200]!r}")
+            sys.exit(f"ជំហាន {sid}: ចម្លើយខ្លីពេក ({len(data)} bytes) {data[:200]!r}")
         tmp = out + ".src"
         with open(tmp, "wb") as f:
             f.write(data)
@@ -60,12 +62,12 @@ def main():
         subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", tmp, "-ac", "1", "-ar", "44100",
                         "-c:a", "libmp3lame", "-b:a", "64k", out], check=True)
         os.remove(tmp)
-        state[str(n)] = tag
+        state[sid] = tag
         made += 1
-        print(f"{n:02d}.mp3  {len(data) // 1024:4d} KB  {len(say)} តួ  {title}", flush=True)
+        print(f"{prefix}{n:02d}.mp3  {len(data) // 1024:4d} KB  {len(say)} តួ  {title}", flush=True)
         with open(state_file, "w", encoding="utf-8") as f:
             json.dump(state, f, indent=1)
-    print(f"រួច — បង្កើត {made} / {len(tutorial.STEPS)} (សំឡេង {voice})")
+    print(f"រួច — បង្កើត {made} / {len(steps)} (សំឡេង {voice})")
 
 
 if __name__ == "__main__":

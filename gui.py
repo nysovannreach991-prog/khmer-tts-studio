@@ -4648,6 +4648,7 @@ class MainWindow(QMainWindow):
         sp.btn_api.clicked.connect(self._api_key_window)
         self._perf_fill()
         sp.perf_level.currentIndexChanged.connect(self._perf_changed)
+        sp.btn_guide.clicked.connect(lambda: tutorial.start(self, "s"))
         sp.fast.setChecked(s.value("fast_mode", "false") in (True, "true"))
         perf.set_fast(sp.fast.isChecked())
         sp.fast.toggled.connect(lambda on: (s.setValue("fast_mode", on), perf.set_fast(on)))

@@ -441,6 +441,10 @@ class SimplePage(QWidget):
         head = QLabel("⚙️ ការកំណត់")
         head.setObjectName("sideHead")
         head_row.addWidget(head, 1)
+        self.btn_guide = QPushButton("📖 ណែនាំ")
+        self.btn_guide.setCursor(Qt.PointingHandCursor)
+        self.btn_guide.setToolTip("ពន្យល់ការកំណត់នីមួយៗ ជាសំឡេង និងអក្សរ")
+        head_row.addWidget(self.btn_guide)
         close = QPushButton("✕")
         close.setObjectName("cardX")
         close.setFixedSize(28, 28)
@@ -760,7 +764,7 @@ class SimplePage(QWidget):
 
     def resizeEvent(self, e):
         super().resizeEvent(e)
-        if self.side.isVisible():
+        if not self.side.isHidden():  # isHidden: ត្រូវទោះទំព័រនេះកំពុងលាក់ (isVisible ខុសពេលទំព័រមិនបង្ហាញ)
             y, h = self._side_geometry()
             self.side.setFixedHeight(h)
             self.side.move(self.width() - self.SIDE_W - 6, y)
