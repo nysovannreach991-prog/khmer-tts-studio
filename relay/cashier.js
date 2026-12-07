@@ -55,14 +55,14 @@ const machineCode = (raw) => { const c = b32encode(raw); return `${c.slice(0, 5)
 const today = () => Math.floor((Date.now() + TZ_MS - EPOCH) / 86400000);
 const isoDay = (days) => new Date(EPOCH + days * 86400000).toISOString().slice(0, 10);
 
-async function makeKey(env, name, machine, days) {
+async function makeKey(env, name, machine, days, until) { // until = ថ្ងៃផុតកំណត់ជាក់លាក់ (ប្តូរកុំព្យូទ័រ → រក្សាថ្ងៃដើម)
   const seed = unhex(env.PRIVATE_KEY);
   const pkcs8 = new Uint8Array([...unhex("302e020100300506032b657004220420"), ...seed]);
   const key = await crypto.subtle.importKey("pkcs8", pkcs8, { name: "Ed25519" }, false, ["sign"]);
   const id = crypto.getRandomValues(new Uint8Array(4));
   let nameB = new TextEncoder().encode(name.trim());
   if (nameB.length > 48) nameB = new TextEncoder().encode(new TextDecoder().decode(nameB.slice(0, 48)).replace(/�+$/, ""));
-  const issued = today(), expires = days ? issued + days : 0;
+  const issued = today(), expires = until !== undefined ? until : days ? issued + days : 0;
   const payload = new Uint8Array(15 + nameB.length);
   const dv = new DataView(payload.buffer);
   payload[0] = 1;
@@ -107,7 +107,7 @@ function parsePayment(text) {
 class Bot {
   constructor(env, state) {
     this.env = env;
-    this.s = Object.assign({ orders: {}, users: {}, coupons: {}, trx: [], issued: [], group: 0, admins: [] }, state || {});
+    this.s = Object.assign({ orders: {}, users: {}, coupons: {}, trx: [], issued: [], revoked: [], group: 0, admins: [] }, state || {});
     try { this.plans = env.PLANS ? JSON.parse(env.PLANS) : DEFAULT_PLANS; } catch { this.plans = DEFAULT_PLANS; }
     this.out = []; // សារដែលត្រូវផ្ញើ (ផ្ញើក្រោយរក្សាទុក state)
   }
@@ -179,7 +179,7 @@ class Bot {
   async adminCmd(chat, sender, text) {
     const parts = text.split(/\s+/).filter(Boolean);
     const cmd = parts[0] && parts[0].startsWith("/") ? parts[0].split("@")[0].toLowerCase() : "";
-    if (!["/coupon", "/coupons", "/delcoupon", "/orders", "/approve", "/issued"].includes(cmd)) return false;
+    if (!["/coupon", "/coupons", "/delcoupon", "/orders", "/approve", "/issued", "/move", "/revoked"].includes(cmd)) return false;
     if (!this.admins().has(sender.id)) {
       this.say(chat, this.admins().size ? "⛔ ពាក្យបញ្ជានេះសម្រាប់ Admin ប៉ុណ្ណោះ។" : "⚠ bot មិនទាន់ស្គាល់ Admin — សូមវាយ /here ក្នុង group ABA ជាមុនសិន។");
       return true;
@@ -195,6 +195,32 @@ class Bot {
     } else if (cmd === "/issued") {
       const rows = this.s.issued.slice(-10).reverse().map((k) => `${k.issued} · ${k.id} · ${k.name} · ${k.plan} · ${this.money(k.usd)} → ${k.expires || "♾"}`);
       this.say(chat, rows.length ? "🔑 License ចុងក្រោយ:\n" + rows.join("\n") : "មិនទាន់មាន License ចេញដោយ bot");
+    } else if (cmd === "/move") { // /move <លេខ key> <Machine Code ថ្មី> — អតិថិជនប្តូរកុំព្យូទ័រ
+      const id = (parts[1] || "").toLowerCase(), raw = parseMachine(parts.slice(2).join(""));
+      const old = this.s.issued.find((k) => k.id === id);
+      if (!id || !raw) this.say(chat, "ទម្រង់: /move <លេខ key> <Machine Code ថ្មី>\nឧ. /move 1a2b3c4d K4ZQM-2XH7A · លេខ key មើលដោយ /issued");
+      else if (!old) this.say(chat, `រកមិនឃើញ key ${id} ក្នុងបញ្ជីរបស់ bot (វាយ /issued) — key ដែលចេញដោយ license_admin ត្រូវប្តូរក្នុង license_admin។`);
+      else if (this.s.revoked.includes(id)) this.say(chat, `key ${id} ត្រូវបានដកសិទ្ធិរួចហើយ — ប្រើលេខ key ថ្មីរបស់អតិថិជននេះ (វាយ /issued)។`);
+      else if (old.machine === machineCode(raw)) this.say(chat, `key ${id} គឺសម្រាប់កុំព្យូទ័រនេះរួចហើយ (${old.machine})។`);
+      else {
+        const until = old.expires ? Math.round((Date.parse(old.expires) - EPOCH) / 86400000) : 0;
+        if (until && until < today()) { this.say(chat, `key ${id} ផុតកំណត់ហើយ (${old.expires}) — អតិថិជនត្រូវទិញថ្មី។`); return true; }
+        const lic = await makeKey(this.env, old.name, raw, 0, until);
+        this.s.revoked.push(id);
+        this.s.issued.push({ id: lic.id, name: old.name, machine: machineCode(raw), issued: lic.issued, expires: lic.expires, key: lic.key,
+                             plan: old.plan, usd: 0, coupon: "", chat: old.chat, moved_from: id });
+        this.s.issued = this.s.issued.slice(-500);
+        const exp = lic.expires || "♾";
+        this.say(chat, `🔁 ប្តូរកុំព្យូទ័រ៖ ${old.name}\n${old.machine} → ${machineCode(raw)}\nkey ថ្មី ${lic.id} · ប្រើបានដល់ ${exp} (ដូចដើម)\n⛔ key ចាស់ ${id} ត្រូវបានដកសិទ្ធិ`);
+        this.say(chat, `<code>${lic.key}</code>`, { parse_mode: "HTML" });
+        if (old.chat && old.chat !== chat) {
+          this.say(old.chat, "🔁 License របស់អ្នកត្រូវបានប្តូរទៅកុំព្យូទ័រថ្មី។ key ចាស់លែងប្រើបានហើយ។\n\n🔑 key ថ្មី (ចុចលើវាដើម្បី Copy):");
+          this.say(old.chat, `<code>${lic.key}</code>`, { parse_mode: "HTML" });
+          this.say(old.chat, `📌 ប្រើបានដល់: ${exp}\nបើកកម្មវិធីលើកុំព្យូទ័រថ្មី → ផ្ទាំង License → Paste key នេះ → ចុច Activate។` + this.contact());
+        }
+      }
+    } else if (cmd === "/revoked") {
+      this.say(chat, this.s.revoked.length ? "⛔ key ដែលដកសិទ្ធិដោយ bot:\n" + this.s.revoked.join("\n") : "មិនទាន់មាន key ដែលដកសិទ្ធិដោយ bot");
     } else if (cmd === "/coupons") {
       const rows = Object.entries(coupons).map(([k, c]) => `🎟 ${k} · ${c.plan || "គ្រប់កញ្ចប់"} · ${c.percent ? `-${c.percent}%` : this.money(c.usd)} · ប្រើ ${c.used}/${c.uses}`);
       this.say(chat, rows.join("\n") || "មិនទាន់មាន coupon — ឧ. /coupon VIP10 1m 10");
@@ -353,6 +379,10 @@ export default {
         return new Response("forbidden", { status: 403 });
       try { await run(env, await req.json()); } catch (e) { console.log("update failed", e); }
       return new Response("ok"); // 200 ជានិច្ច → Telegram មិនផ្ញើសារដដែលម្តងទៀត
+    }
+    if (req.method === "GET" && url.pathname === "/revoked") { // កម្មវិធីអាន → key ចាស់ក្រោយប្តូរកុំព្យូទ័រ លែងប្រើបាន (មានតែលេខ key)
+      const st = (env.STATE && await env.STATE.get("state", "json")) || {};
+      return new Response(JSON.stringify({ revoked: st.revoked || [] }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
     }
     const ready = Boolean(env.BOT_TOKEN && env.PRIVATE_KEY && env.WEBHOOK_SECRET && env.STATE);
     return new Response(JSON.stringify({ ok: true, service: "Reach cashier bot", ready,

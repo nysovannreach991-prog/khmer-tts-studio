@@ -1,6 +1,6 @@
 {
-  "version": "3.0.14",
-  "notes": "កែ UI ដាច់/អក្សរកាត់លើអេក្រង់តូច (Windows Scale 100%) — បង្រួមវិធីថ្មី មិនប្រើ scale ទាបជាង 100%",
+  "version": "3.0.15",
+  "notes": "🔁 អតិថិជនប្តូរកុំព្យូទ័របាន — key ចាស់លែងប្រើបានដោយស្វ័យប្រវត្តិ ក្រោយ Admin ប្តូរឱ្យ",
   "files": {
     "ads.py": "a8fad1d6808cef096bb40414e4139098c7cf74f34f92ab6bdc52d339de232e81",
     "app.py": "32debc0ebe238e2d61cf325bd1037663b24a417156195f0b197a1bb2508b61e8",
@@ -24,7 +24,7 @@
     "icon.ico": "6ba4948a16b81f81f5f74156f1aa75490d3d635fe3b7ee6348bbb280878beaa6",
     "images/vector_board.png": "e3d531a0f6fdc09b3ee44cc2b0f3f47c6c39a617d116a2c915cd3f741b1c15f6",
     "launcher.ps1": "acbc8a0f0677e9c091c8962be4e85d9b13ddd01c012ad09e008293008096afe5",
-    "licensing.py": "29718be83f670cf49c2af580348fa99a6f07cbef07f61635b9f64e811d0e2e56",
+    "licensing.py": "7bfbce07b094f74b3be617f07358d8d669820c591d891fede239386500790173",
     "logo.png": "d6025301f73995325bbeae149533c7ff6daea5437eed745bd47268b4d73c3ab5",
     "logo_page.py": "a483732e1a692978645829bd5d47e38c81d940fbe000c493da8cfb1748292f50",
     "overlay.py": "a8aedd3b59681c9e9162b3413a35464490365434af820eb19eedb7a05cb47b58",

@@ -212,13 +212,24 @@ def describe(info):
     return f"👤 {info['name']} · {exp}"
 
 
+# key ដែល bot លក់ License ដកសិទ្ធិ (អតិថិជនប្តូរកុំព្យូទ័រ → key ចាស់លែងប្រើបាន) — មានតែលេខ key
+CASHIER_REVOKED_URL = "https://reach-cashier.nysovannreach991.workers.dev/revoked"
+
+
 def fetch_revoked():
     """ទាញ revoked.json ចុងក្រោយពី GitHub (ឱ្យការដកសិទ្ធិមានប្រសិទ្ធភាពភ្លាម មិនចាំ Update)"""
     import updater
     cfg = updater.load_config()
     if not cfg:
         return set()
-    data = json.loads(updater._get(updater._raw_url(cfg, updater._latest_ref(cfg), "revoked.json")))
-    ids = set(data.get("revoked", []))
+    ids, ok = set(), False
+    for url in (lambda: updater._raw_url(cfg, updater._latest_ref(cfg), "revoked.json"), lambda: CASHIER_REVOKED_URL):
+        try:  # ប្រភពមួយខូច មិនរារាំងប្រភពមួយទៀតទេ
+            ids |= set(json.loads(updater._get(url())).get("revoked", []))
+            ok = True
+        except Exception:  # noqa: BLE001
+            pass
+    if not ok:
+        raise LicenseError("មិនអាចទាញបញ្ជី revoke បានទេ")
     remember_revoked(ids)
     return ids
