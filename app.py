@@ -14,6 +14,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+import net_tls  # noqa: F401  (HTTPS ប្រើ CA របស់ certifi ជាមុន)
 import uuid
 import wave
 

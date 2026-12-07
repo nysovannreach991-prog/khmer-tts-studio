@@ -10,6 +10,7 @@ import tempfile
 import threading
 import time
 import urllib.request
+import net_tls  # noqa: F401  (HTTPS ប្រើ CA របស់ certifi ជាមុន)
 
 from PyQt5.QtCore import Qt, QTimer
 from PyQt5.QtWidgets import QDialog, QFrame, QHBoxLayout, QLabel, QPushButton, QVBoxLayout

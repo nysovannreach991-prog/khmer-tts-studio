@@ -11,6 +11,11 @@ import tempfile
 import urllib.parse
 import urllib.request
 
+try:
+    import net_tls  # noqa: F401  (HTTPS ប្រើ CA របស់ certifi ជាមុន)
+except ImportError:
+    pass
+
 APP_DIR = os.path.dirname(os.path.abspath(__file__))
 CONFIG_FILE = os.path.join(APP_DIR, "update_config.json")
 MANIFEST_FILE = os.path.join(APP_DIR, "manifest.json")

@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import time
 import urllib.request
+import net_tls  # noqa: F401  (HTTPS ប្រើ CA របស់ certifi ជាមុន)
 import zipfile
 
 BIN_DIR = os.path.join(os.environ.get("LOCALAPPDATA") or os.path.expanduser("~"), "AITeam1", "ffmpeg")

@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.parse
 import urllib.request
+import net_tls  # noqa: F401  (HTTPS ប្រើ CA របស់ certifi ជាមុន)
 
 CHUNK = 32 * 1024 * 1024  # ត្រូវតែជាពហុគុណនៃ 256 KB (លក្ខខណ្ឌរបស់ Google)
 RETRIES = 8
