@@ -16,9 +16,9 @@
 //   Text         UNIQUE_CENTS     (ស្រេចចិត្ត) "always" = បន្ថែមសេនជានិច្ច · ទទេ = តម្លៃគត់ បើគ្មានអ្នកផ្សេងកំពុងបង់ចំនួនដដែល
 // Telegram: bot ត្រូវ បើក Bot-to-Bot Mode · បិទ Group Privacy · ជា Admin ក្នុង group
 const DEFAULT_PLANS = [
-  { id: "1m", label: "1 ខែ", days: 30, usd: 15 },
-  { id: "3m", label: "3 ខែ", days: 90, usd: 45 },
-  { id: "1y", label: "1 ឆ្នាំ", days: 365, usd: 150 },
+  { id: "1m", label: "1 ខែ", days: 30, usd: 20 },
+  { id: "3m", label: "3 ខែ", days: 90, usd: 60 },
+  { id: "1y", label: "1 ឆ្នាំ", days: 365, usd: 200 },
 ];
 const ORDER_MINUTES = 30;
 const EPOCH = Date.UTC(2024, 0, 1);
