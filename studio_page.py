@@ -1767,7 +1767,7 @@ QWidget#studioPage QSplitter::handle {{ background: transparent; width: 8px; }}
         if self.pcm is None or self.dirty:
             self.chain = ["export"]
             return self.generate()
-        name = f"{self.backend.safe_name(self.title) or 'video'}_dub_{time.strftime('%Y%m%d_%H%M%S')}"
+        name = f"{self.backend.safe_name(self.title, 60) or 'video'}_dub_{time.strftime('%Y%m%d_%H%M%S')}"
         job = {"status": "video", "stage_pct": 0, "warnings": []}
         vol, gain, cfg = self.orig_vol.value() / 100, self.volume.value() / 100, dict(self.cfg)
         blur = {"rects": list(self.blur_rects), "sigma": cfg["blur_sigma"]} if self.blur_rects else None

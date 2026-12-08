@@ -490,7 +490,15 @@ class Pipeline:
         args = o["dub_setup"](dict(o["dub"], cues=[dict(c, index=n) for n, c in enumerate(cues, 1)]))
         stamp = time.strftime('%Y%m%d_%H%M%S')
         out_dir = o["out_dir"]
-        if name and name != st["name"]:  # មិន Merge → Part ទាំងអស់ក្នុង Folder តែមួយ: Output/<រឿង>_dub_<ពេល>/EP01.mp4 …
+        parted = bool(name and name != st["name"])
+        try:  # ឈ្មោះរឿងវែង (ចិន + ខ្មែរ) លេចពីរដងក្នុងផ្លូវ → លើស 260 តួ → កាត់ឱ្យខ្លី
+            from app import name_limit
+            lim = name_limit(out_dir, 3 if parted else 2)
+            _safe = o["safe_name"]
+            o = dict(o, safe_name=lambda s: _safe(s, lim))
+        except (ImportError, TypeError):
+            pass
+        if parted:  # មិន Merge → Part ទាំងអស់ក្នុង Folder តែមួយ: Output/<រឿង>_dub_<ពេល>/EP01.mp4 …
             if not st.get("out"):
                 st["out"] = os.path.join(out_dir, f"{o['safe_name'](st['name']) or 'video'}_dub_{stamp}")
             out_dir, name_base = st["out"], o["safe_name"](name) or f"part{self.span.get(i, (0, 1))[0] + 1}"

@@ -114,6 +114,13 @@ def fast():
     return os.environ.get(ENV_FAST) == "1"
 
 
+def default_fast(s=None):
+    """🚀 PC ខ្សោយ គ្មានកាត NVIDIA (ឧ. i5 · 8 GB · Intel Iris Xe) → ⚡ ធ្វើលឿន បើកដោយស្វ័យប្រវត្តិ
+    (រហូតដល់អ្នកប្រើប្តូរខ្លួនឯង)។ មូលហេតុធំ: Demucs "ចាប់សំឡេងទូរស័ព្ទ" លើ CPU យឺតជាងវីដេអូខ្លួនឯង"""
+    s = s or spec()
+    return low_spec() and not s.get("gpu")
+
+
 def ui_first():
     """ឱ្យ UI មានអាទិភាពលើ ffmpeg / Whisper (process កូននៅ Normal) → កម្មវិធីមិនគាំងពេល CPU ពេញ 100%"""
     try:

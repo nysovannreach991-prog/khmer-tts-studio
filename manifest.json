@@ -1,10 +1,10 @@
 {
-  "version": "3.0.16",
-  "notes": "🔒 កែ \"certificate has expired\" ពេលភ្ជាប់ម៉ាស៊ីនបកប្រែ / Update លើកុំព្យូទ័រដែល Windows មាន certificate ចាស់",
+  "version": "3.0.17",
+  "notes": "🛠 កែ Auto បរាជ័យ \"បង្កើតសំឡេងមិនបាន\" (Edge TTS កំណែថ្មី) និង \"cannot find the path\" ពេលឈ្មោះរឿងវែង · 🚀 PC ខ្សោយគ្មានកាត NVIDIA: ⚡ ធ្វើលឿន បើកដោយស្វ័យប្រវត្តិ",
   "files": {
     "ads.py": "a8fad1d6808cef096bb40414e4139098c7cf74f34f92ab6bdc52d339de232e81",
-    "app.py": "6c1a62bb9ec4c84ba0648542932147d530c68acb67e6bef94edfc6dd0ca38a18",
-    "auto_pipeline.py": "79d9e8108f2fcc07bf1e6629b08569a32f77c6b43dfe5a8fb6257742a9002dcd",
+    "app.py": "dc44a9d80e4851a03ee13ad1f5fc1d0f9ed38448dd56e0f1e4f4c3d224d696e1",
+    "auto_pipeline.py": "9615b66f932ee13e42cade53b8cc9c74aa3dbbdf49fcfcf5d18e548230669701",
     "blur_ui.py": "bfb96ddb1138170cb3c9bd4133d35a9800e50b41f62ff62dc4c99b1c59109e2a",
     "ed25519.py": "fdfa894401dffbb67e7c1c8b930d4023344cbc677c7af21a9b2a93e9ae897060",
     "explorer.py": "aea834ef20141ac37b14c518e861be4ee8a17db8a7fd338dde004084f998b614",
@@ -17,7 +17,7 @@
     "gdrive.py": "3035c39ef13afb00cf9334067bbc8fd935e0441e6622eae5e0e1ba95967f49d8",
     "gemini_direct.py": "0f066eb17503cd3faa1c885d7ab1d3ff6f775863b377ffd7e9953c5330c24fee",
     "gemini_timeout_error.png": "65d85689e01b9c067b646d3c384944ff127a4b1c0d6ffc333254e49e05854178",
-    "gui.py": "01b029b02935b754ef72d870b3844d404fb09bf60cdea07d1eb7889a3be601c9",
+    "gui.py": "29e636866509f6e3fe75c75651150d405ce8ef34753c5003215e7480b9f1cc7d",
     "health_check.py": "607bc3735c9838ad6ac52947abf2a48e57856439a2aa6f05d2366ee16741f763",
     "i18n.py": "8ae82c6000e51d54ada97adf75e6885233ef8acb6edfa585371a39a1c9fe98b0",
     "i18n_en.json": "4729a40185243b4ee33fcd990a2c06c96215d2090d75d6e0e46197d1a88035ba",
@@ -28,9 +28,9 @@
     "logo.png": "d6025301f73995325bbeae149533c7ff6daea5437eed745bd47268b4d73c3ab5",
     "logo_page.py": "a483732e1a692978645829bd5d47e38c81d940fbe000c493da8cfb1748292f50",
     "net_tls.py": "977d957324c8687621c15a8e6a71363ecceef20e1b892d84d16e6881efdf83a0",
-    "overlay.py": "a8aedd3b59681c9e9162b3413a35464490365434af820eb19eedb7a05cb47b58",
+    "overlay.py": "cc8e882522b99b49579953ab264f023c72b7f8b81165a082b5ab07e8ebb03a23",
     "overlay_stage.py": "23e31219765feffd8e2c698d311078eb85ed58f62fb85f3421e049a38e8fdbbf",
-    "perf.py": "9db5a8a9c8b9e77e4e6af328c5399e06712c50918ceaab13771cb4a40fd8886d",
+    "perf.py": "bf0122d7a9311ad88901463879b5478ae3201cd39aff508b3dfc2b6e3c2965ce",
     "requirements.txt": "932bf739c651e39df36ad3dac833e79aaedb8cdddcc27b95e285f1d9a3269d9c",
     "revoked.json": "2880949521602c184f53a392bc051fc31a11300f4327fe4b49a12ed256d2a08b",
     "router_panel.py": "9c1b2833ad3a2760187e2ab4a92d80ebb1cba5b4dce9823059863df3fd6a4216",
@@ -40,7 +40,7 @@
     "simple_ui.py": "95e64baab6713f272fa4d8f8504ac794685e3ce9146b688718c1e4a7c3de9281",
     "softzoom.py": "73b9eee82520adff16489bf94e22f396dd7084cf4dafdaeb1b6754288f85e61a",
     "srt_dub.py": "9a47847ec80ca01e840d8847f52b5cefea3b16d37e377c26b50517be81e4fe0f",
-    "studio_page.py": "ca8d0abce1df89eecb3ce53e2f7371a301a1ca03cbcc2d811b197fcd9c702ca0",
+    "studio_page.py": "ed04ddb8eb5ace31c596073f750979bf32e1568be8115085ea3d54bb0ecac05e",
     "sysmon.py": "fa62da2210a9d5bad03e596d262569f21f68a134acd48a5946a3f31aec3f8e37",
     "templates/index.html": "1da1e817b1bd39383d8551e1dcc4b63ebb61c32b74d284fbd045826ec902d28a",
     "theme.py": "7848d0fdfa0c91cc8a48a3ae7f0f985c981f3e984d2013de50a87ad724136588",
@@ -86,6 +86,6 @@
     "voice_gender.py": "3877ec22be1205da9ec822394558c7d2cb6819d764343b4f45f7fbc67e6ce8ce",
     "voxcpm_tts.py": "1cf455e0f0a0abf1fa6f3a7e05f9d27b58c097dec575b00e6507f5549a9145f2",
     "watermark.py": "71d4b372977b8bbf853ddd143b83c6e12395a33fae73a43c458f32811602dabb",
-    "whisper_srt.py": "0d32eecfc45f6903d9b9e2a9475ecf86d58e42625f04fae245eb2f2a2c0132ce"
+    "whisper_srt.py": "25e92b3ad1afb00a857044eca40b16da9266d909069f13ff4d3c6f177d9f499e"
   }
 }

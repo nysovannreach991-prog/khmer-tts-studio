@@ -2744,7 +2744,8 @@ class MainWindow(QMainWindow):
         sp.perf_level.setCurrentIndex(max(0, sp.perf_level.findData(saved)))
         sp.perf_level.blockSignals(False)
         now = perf.apply(saved)
-        sp.spec_info.setText(perf.describe(spec) + f"\nណែនាំ: {perf.LABELS[rec]} · កំពុងប្រើ: {perf.LABELS[now]}")
+        sp.spec_info.setText(perf.describe(spec) + f"\nណែនាំ: {perf.LABELS[rec]} · កំពុងប្រើ: {perf.LABELS[now]}"
+                             + ("\n🚀 PC ខ្សោយ: ⚡ ធ្វើលឿន បើកដោយស្វ័យប្រវត្តិ" if perf.default_fast(spec) else ""))
 
     def _perf_changed(self, _=None):
         mode = self.simple_page.perf_level.currentData() or "auto"
@@ -4687,7 +4688,8 @@ class MainWindow(QMainWindow):
         self._perf_fill()
         sp.perf_level.currentIndexChanged.connect(self._perf_changed)
         sp.btn_guide.clicked.connect(lambda: tutorial.start(self, "s"))
-        sp.fast.setChecked(s.value("fast_mode", "false") in (True, "true"))
+        saved_fast = s.value("fast_mode")  # មិនទាន់ធ្លាប់ជ្រើស → PC ខ្សោយគ្មាន NVIDIA បើកឱ្យស្វ័យប្រវត្តិ
+        sp.fast.setChecked(perf.default_fast() if saved_fast is None else saved_fast in (True, "true"))
         perf.set_fast(sp.fast.isChecked())
         sp.fast.toggled.connect(lambda on: (s.setValue("fast_mode", on), perf.set_fast(on)))
         sp.btn_spec.clicked.connect(lambda: self._perf_fill(refresh=True))

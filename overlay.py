@@ -342,14 +342,14 @@ def pick_encoder():
 
 
 def encoder_args(enc):
-    # perf.py: ⚡ ធ្វើលឿន (ឬកម្រិត Low សម្រាប់ libx264) → preset លឿនបំផុត (ឯកសារធំជាង)
+    # perf.py: ⚡ ធ្វើលឿន ឬកម្រិត Low (libx264 / Intel QSV / AMD AMF) → preset លឿនបំផុត (ឯកសារធំជាង)
     fast = os.environ.get("AITEAM1_FAST") == "1"
     low = os.environ.get("AITEAM1_LOW_SPEC") == "1"
     return {
         "h264_nvenc": ["-c:v", "h264_nvenc", "-preset", "p1" if fast else "p4", "-rc", "vbr", "-cq", "21", "-b:v", "0",
                        "-forced-idr", "1"],
-        "h264_qsv": ["-c:v", "h264_qsv", "-preset", "veryfast" if fast else "medium", "-global_quality", "22", "-forced_idr", "1"],
-        "h264_amf": ["-c:v", "h264_amf", "-quality", "speed" if fast else "balanced", "-rc", "cqp", "-qp_i", "21", "-qp_p", "23"],
+        "h264_qsv": ["-c:v", "h264_qsv", "-preset", "veryfast" if fast or low else "medium", "-global_quality", "22", "-forced_idr", "1"],
+        "h264_amf": ["-c:v", "h264_amf", "-quality", "speed" if fast or low else "balanced", "-rc", "cqp", "-qp_i", "21", "-qp_p", "23"],
         "libx264": ["-c:v", "libx264", "-preset", "superfast" if fast or low else "veryfast", "-crf", "20"],
     }[enc]
 

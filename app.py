@@ -121,6 +121,13 @@ def _edge_cache_path(text, voice, rate, pitch, volume):
     return os.path.join(EDGE_CACHE_DIR, key + ".mp3")
 
 
+def _is_no_audio(e):
+    """Edge មិនបានផ្ញើសំឡេង (NoAudioReceived និង subclass របស់វា ក្នុង edge-tts គ្រប់កំណែ)"""
+    return (any(c.__name__ == "NoAudioReceived" for c in type(e).__mro__)
+            or "No audio" in str(e) or "without sending any audio" in str(e)
+            or "before sending any audio" in str(e))
+
+
 async def edge_audio_async(text, voice, rate=0, pitch=0, volume=0):
     """ត្រឡប់ MP3 bytes — ប្រើ cache ប្រសិនបើធ្លាប់បង្កើតរួច ហើយព្យាយាមម្តងទៀតពេលបណ្តាញខូច។"""
     cache = _edge_cache_path(text, voice, rate, pitch, volume)
@@ -152,9 +159,12 @@ async def edge_audio_async(text, voice, rate=0, pitch=0, volume=0):
                 raise RuntimeError("Edge TTS មិនបានផ្ញើសំឡេងមកវិញ")
             break
         except Exception as e:
+            # edge-tts 7.4+ ប្តូរសារ "No audio was received" ទៅជាប្រយោគវែងផ្សេង → ធ្វើឱ្យដូចគ្នា
+            # ដើម្បីឱ្យកន្លែងព្យាយាមម្តងទៀត / បន្ថយល្បឿន / រំលងបន្ទាត់ (srt_dub) នៅស្គាល់
+            msg = "No audio was received" if _is_no_audio(e) else str(e)
             # "No audio" = អត្ថបទអានមិនបាន (មិនមែនបណ្តាញ) — ព្យាយាមតែម្តងទៀតគត់
-            if attempt == EDGE_RETRIES - 1 or (attempt >= 1 and "No audio" in str(e)):
-                raise RuntimeError(f"Edge TTS: {e}") from None
+            if attempt == EDGE_RETRIES - 1 or (attempt >= 1 and "No audio" in msg):
+                raise RuntimeError(f"Edge TTS: {msg}") from None
             await asyncio.sleep(2 ** attempt)
 
     tmp = f"{cache}.{uuid.uuid4().hex}.tmp"
@@ -802,9 +812,23 @@ def srt_parse():
     return jsonify({"cues": cues})
 
 
-def safe_name(name):
-    """ឈ្មោះឯកសារសុវត្ថិភាព — រក្សាអក្សរខ្មែរ (រួមទាំងស្រៈ) ហើយប្តូរតែតួអក្សរដែល Windows មិនអនុញ្ញាត"""
-    return re.sub(r'[\\/:*?"<>|\s.]+', "_", name).strip("_")
+def safe_name(name, limit=0):
+    """ឈ្មោះឯកសារសុវត្ថិភាព — រក្សាអក្សរខ្មែរ (រួមទាំងស្រៈ) ហើយប្តូរតែតួអក្សរដែល Windows មិនអនុញ្ញាត
+
+    limit > 0 → កាត់ឈ្មោះវែងឱ្យនៅត្រឹម limit តួ: រក្សាក្បាល + កន្ទុយ (លេខភាគ EP01… នៅខាងចុង)។
+    """
+    s = re.sub(r'[\\/:*?"<>|\s.]+', "_", name).strip("_")
+    if limit and len(s) > limit:
+        tail = min(12, limit // 3)
+        head = s[:limit - tail - 1].rstrip("_្")  # កុំបញ្ចប់ត្រង់ជើងអក្សរ (coeng) ដាច់
+        s = f"{head}_{s[-tail:].lstrip('_')}"
+    return s
+
+
+def name_limit(out_dir, levels=2):
+    """ប្រវែងឈ្មោះរឿងអតិបរមា ដើម្បីឱ្យផ្លូវឯកសារពេញ (Folder + ឯកសារ ដែលឈ្មោះដដែលលេចច្រើនដង)
+    មិនលើស 260 តួរបស់ Windows — បើលើស ffmpeg ថា "cannot find the path specified\""""
+    return max(12, min(60, (238 - len(os.path.abspath(out_dir)) - levels * 32) // levels))
 
 
 class BadRequest(Exception):

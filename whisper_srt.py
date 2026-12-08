@@ -296,7 +296,7 @@ def _fill_gaps(model, audio, found, language, prompt):
         start = max(0.0, a - 0.3)
         segs, _ = model.transcribe(audio[int(start * sr): int((b + 0.3) * sr)], language=language,
                                    word_timestamps=True, initial_prompt=prompt, vad_filter=False,
-                                   condition_on_previous_text=False, beam_size=5)
+                                   condition_on_previous_text=False, beam_size=ASR_OPTS["beam_size"])
         for s in segs:
             text = s.text.strip()
             if not text or s.no_speech_prob > 0.6 or s.avg_logprob < -1.0 or _FAKE.search(text):
