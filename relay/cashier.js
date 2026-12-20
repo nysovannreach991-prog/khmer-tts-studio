@@ -103,6 +103,27 @@ function parsePayment(text) {
   return null;
 }
 
+// key ដែលចេញដោយ license_admin.py (មិនមែន bot លក់) → បញ្ចូលក្នុង s.issued · ត្រឡប់ចំនួនដែលបន្ថែមថ្មី
+function importKeys(s, keys) {
+  const str = (v, n) => String(v == null ? "" : v).slice(0, n);
+  const have = new Set(s.issued.map((k) => k.id));
+  let added = 0;
+  for (const k of (Array.isArray(keys) ? keys : []).slice(0, 500)) {
+    const id = str(k && k.id, 16).toLowerCase();
+    if (!/^[0-9a-f]{8}$/.test(id) || have.has(id) || !str(k.key, 600)) continue;
+    const date = (v) => (/^\d{4}-\d{2}-\d{2}$/.test(str(v, 10)) ? str(v, 10) : "");
+    s.issued.push({ id, name: str(k.name, 80) || "?", machine: str(k.machine, 16), issued: date(k.issued), expires: date(k.expires),
+                    key: str(k.key, 600), plan: "admin", usd: 0, coupon: "", chat: 0 });
+    have.add(id);
+    added++;
+  }
+  if (added) {
+    s.issued.sort((a, b) => (a.issued < b.issued ? -1 : a.issued > b.issued ? 1 : 0)); // ស្ថិរភាព: ថ្ងៃដូចគ្នា → លំដាប់ដើម
+    s.issued = s.issued.slice(-500);
+  }
+  return added;
+}
+
 // ---------------- Bot ----------------
 class Bot {
   constructor(env, state) {
@@ -383,6 +404,16 @@ export default {
     if (req.method === "GET" && url.pathname === "/revoked") { // កម្មវិធីអាន → key ចាស់ក្រោយប្តូរកុំព្យូទ័រ លែងប្រើបាន (មានតែលេខ key)
       const st = (env.STATE && await env.STATE.get("state", "json")) || {};
       return new Response(JSON.stringify({ revoked: st.revoked || [] }), { headers: { "Content-Type": "application/json", "Cache-Control": "no-store" } });
+    }
+    if (req.method === "POST" && url.pathname === "/import") { // license_admin.py → key ដែល Admin ចេញដោយដៃ ចូលបញ្ជី bot (/issued, /move)
+      if (!env.WEBHOOK_SECRET || req.headers.get("X-Admin-Secret") !== env.WEBHOOK_SECRET)
+        return new Response("forbidden", { status: 403 });
+      let body;
+      try { body = await req.json(); } catch { return new Response("bad json", { status: 400 }); }
+      const bot = new Bot(env, await env.STATE.get("state", "json"));
+      const added = importKeys(bot.s, body && body.keys);
+      if (added) await env.STATE.put("state", JSON.stringify(bot.s));
+      return new Response(JSON.stringify({ ok: true, added, total: bot.s.issued.length }), { headers: { "Content-Type": "application/json" } });
     }
     const ready = Boolean(env.BOT_TOKEN && env.PRIVATE_KEY && env.WEBHOOK_SECRET && env.STATE);
     return new Response(JSON.stringify({ ok: true, service: "Reach cashier bot", ready,

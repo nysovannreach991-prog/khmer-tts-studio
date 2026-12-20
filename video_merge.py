@@ -89,6 +89,8 @@ def _probe(path):
 
 def _run_ffmpeg(args, total_sec, job):
     """ដំណើរការ ffmpeg ហើយធ្វើបច្ចុប្បន្នភាព job['done'] (ភាគរយ) តាម -progress"""
+    import overlay
+    args = overlay.size_cap(args)  # វីដេអូលទ្ធផលមិនធំជាងប្រភពច្រើន
     proc = subprocess.Popen(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-progress", "pipe:1",
                              "-nostats", *args],
                             stdout=subprocess.PIPE, stderr=subprocess.PIPE, creationflags=_NO_WINDOW)
