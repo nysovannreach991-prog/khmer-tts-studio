@@ -41,6 +41,22 @@ def install(on_line=None):
     funasr_srt.ensure_gpu_torch(on_line)  # "torch" ពី PyPI ជាកំណែ CPU → Demucs យឺត
 
 
+def _need_space(media, folder, streams):
+    """Disk ពេញពាក់កណ្តាលការងារ → ffmpeg ចេញដោយលេខកូដ -28 ដែលគ្មានអ្នកណាយល់ → ពិនិត្យមុន ប្រាប់ជាភាសាខ្មែរ"""
+    import shutil
+    try:
+        out = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", media],
+                             capture_output=True, text=True, timeout=60, creationflags=ws._NO_WINDOW).stdout
+        need = float(out.strip() or 0) * SR * 4 * streams * 1.15 + 200e6
+        free = shutil.disk_usage(folder).free
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return
+    if free < need:
+        drive = os.path.splitdrive(os.path.abspath(folder))[0] or folder
+        raise RuntimeError(f"Error: ដ្រាយ {drive} ពេញ — លុបការនិយាយត្រូវការទំនេរ {need / 1e9:.1f} GB "
+                           f"(នៅសល់ {free / 1e9:.1f} GB)។ សូមលុបឯកសារខ្លះចេញពីដ្រាយ {drive} រួចធ្វើម្តងទៀត")
+
+
 # ---------------- process កូន ----------------
 
 def _separate(media, out_audio, keep_vocals):
@@ -61,21 +77,26 @@ def _separate(media, out_audio, keep_vocals):
     vocals_idx = model.sources.index("vocals")
     import ffmpeg_setup
     ffmpeg_setup.add_to_path()
+    _need_space(media, tempfile.gettempdir(), 3 if keep_vocals else 2)
     tmp = tempfile.mkdtemp(prefix="novocal_")
     try:
-        raw = os.path.join(tmp, "in.f32")  # សំឡេងទាំងមូលនៅលើ disk (memmap) មិនមែន RAM
+        # សំឡេងទាំងមូលនៅលើ disk (memmap) មិនមែន RAM — 16-bit: ពាក់កណ្តាលទំហំ float (រឿង 2 ម៉ោង: 3.8 GB ជំនួស 7.6 GB)
+        raw = os.path.join(tmp, "in.s16")
         subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-i", media, "-vn",
-                        "-ac", "2", "-ar", str(SR), "-f", "f32le", raw], check=True, creationflags=ws._NO_WINDOW)
-        audio = np.memmap(raw, dtype=np.float32, mode="r").reshape(-1, 2)
+                        "-ac", "2", "-ar", str(SR), "-f", "s16le", raw], check=True, creationflags=ws._NO_WINDOW)
+        audio = np.memmap(raw, dtype=np.int16, mode="r").reshape(-1, 2)
         n = len(audio)
         say(phase="run", total=round(n / SR, 1), device=device)
-        outs = {"bg": open(os.path.join(tmp, "bg.f32"), "wb")}
+        outs = {"bg": open(os.path.join(tmp, "bg.s16"), "wb")}
         if keep_vocals:
-            outs["vocals"] = open(os.path.join(tmp, "vocals.f32"), "wb")
+            outs["vocals"] = open(os.path.join(tmp, "vocals.s16"), "wb")
+
+        def pcm(t):  # float → 16-bit
+            return (t.T.contiguous().float().clamp(-1, 1) * 32767).round().short().cpu().numpy().tobytes()
         step, ctx = CHUNK * SR, CONTEXT * SR
         for start in range(0, n, step):
             a, b = max(0, start - ctx), min(n, start + step + ctx)
-            x = torch.from_numpy(np.ascontiguousarray(audio[a:b].T)).to(device)
+            x = torch.from_numpy(np.ascontiguousarray(audio[a:b].T)).to(device).float() / 32768
             ref = x.mean(0)
             mean, std = ref.mean(), ref.std() + 1e-8
             with torch.no_grad():
@@ -84,17 +105,17 @@ def _separate(media, out_audio, keep_vocals):
             keep = slice(start - a, start - a + min(step, n - start))
             vocals = y[vocals_idx][:, keep]
             bg = (x[:, keep] - vocals)  # ដើម − ការនិយាយ = ភ្លេង + សូរ (រក្សាគុណភាពដើមល្អជាងបូក stem)
-            outs["bg"].write(bg.T.contiguous().float().cpu().numpy().tobytes())
+            outs["bg"].write(pcm(bg))
             if keep_vocals:
-                outs["vocals"].write(vocals.T.contiguous().float().cpu().numpy().tobytes())
+                outs["vocals"].write(pcm(vocals))
             say(progress=round(min(start + step, n) / SR, 1))
         for f in outs.values():
             f.close()
         del audio
         for key, dst in [("bg", out_audio)] + ([("vocals", os.path.splitext(out_audio)[0] + "_vocals.wav")]
                                                if keep_vocals else []):
-            subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "f32le",
-                            "-ar", str(SR), "-ac", "2", "-i", os.path.join(tmp, f"{key}.f32"), dst],
+            subprocess.run(["ffmpeg", "-nostdin", "-hide_banner", "-loglevel", "error", "-y", "-f", "s16le",
+                            "-ar", str(SR), "-ac", "2", "-i", os.path.join(tmp, f"{key}.s16"), dst],
                            check=True, creationflags=ws._NO_WINDOW)
         say(done=1)
     finally:
@@ -163,6 +184,9 @@ def start_job(media, out_audio, keep_vocals=False):
             msg = str(e)
             if "No module named" in msg:
                 msg = "មិនទាន់ដំឡើង Demucs"
+            elif "4294967268" in msg or "No space left" in msg or "Errno 28" in msg:  # ffmpeg -28 = ENOSPC
+                drive = os.path.splitdrive(tempfile.gettempdir())[0]
+                msg = f"ដ្រាយ {drive} ពេញ — សូមលុបឯកសារខ្លះចេញពីដ្រាយ {drive} រួចធ្វើម្តងទៀត"
             job.update(status="error", error=f"លុបការនិយាយ: {msg}")
 
     threading.Thread(target=run, daemon=True).start()

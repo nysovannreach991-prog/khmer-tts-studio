@@ -5526,6 +5526,7 @@ def setup_scaling(choice):
 
 def main():
     updater.apply_pending()  # ឯកសារ Update ដែលមិនទាន់បានដាក់ពីលើកមុន
+    threading.Thread(target=backend.clean_temp, daemon=True).start()  # Folder បណ្តោះអាសន្នចាស់ៗ (អាចដល់រាប់សិប GB)
     ffmpeg_setup.add_to_path()  # ffmpeg ដែលកម្មវិធីបានទាញយក
     sys.excepthook = _excepthook
     setup_scaling(QSettings("KhmerTTS", "Studio").value("ui_scale", "auto"))

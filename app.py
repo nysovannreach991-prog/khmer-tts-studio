@@ -812,6 +812,43 @@ def srt_parse():
     return jsonify({"cues": cues})
 
 
+_TMP_PREFIXES = ("simple_", "novocal_", "vdub_", "brand_", "merge_", "auto_merge_", "vsrt_", "studio_", "gemvoice_",
+                 "stt_", "tts_update_", "ffmpeg_dl_", "vcredist_", "khmer_tts_preview_", "dubber_stage_")
+
+
+def clean_temp(max_age_h=6):
+    """លុប Folder បណ្តោះអាសន្នរបស់កម្មវិធីដែលនៅសល់ពីលើកមុន (កម្មវិធីបិទ / គាំងពាក់កណ្តាលការងារ → មិនបានលុប)។
+    រឿងមួយអាចបន្សល់ទុក 5–25 GB → ដ្រាយ C: ពេញ → ការងារក្រោយៗបរាជ័យ។
+    លុបតែរបស់ដែលគ្មានឯកសារណាប្តូរក្នុង max_age_h ម៉ោងចុងក្រោយ (មិនប៉ះការងារដែលកំពុងរត់)។ ត្រឡប់ចំនួន byte ដែលលុប"""
+    import shutil
+    root, limit, freed = tempfile.gettempdir(), time.time() - max_age_h * 3600, 0
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return 0
+    for name in names:
+        if not name.startswith(_TMP_PREFIXES):
+            continue
+        path = os.path.join(root, name)
+        try:
+            if os.path.isfile(path):
+                files = [path]
+            else:
+                files = [os.path.join(d, f) for d, _, fs in os.walk(path) for f in fs]
+            if os.path.getmtime(path) > limit or any(os.path.getmtime(f) > limit for f in files):
+                continue
+            size = sum(os.path.getsize(f) for f in files)
+            if os.path.isfile(path):
+                os.remove(path)
+            else:
+                shutil.rmtree(path, ignore_errors=True)
+            if not os.path.exists(path):
+                freed += size
+        except OSError:
+            continue
+    return freed
+
+
 def safe_name(name, limit=0):
     """ឈ្មោះឯកសារសុវត្ថិភាព — រក្សាអក្សរខ្មែរ (រួមទាំងស្រៈ) ហើយប្តូរតែតួអក្សរដែល Windows មិនអនុញ្ញាត
 
